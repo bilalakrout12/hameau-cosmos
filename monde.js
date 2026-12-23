@@ -50,7 +50,7 @@ function photographier(D){const n=96,rt=new THREE.WebGLRenderTarget(n,n,{colorSp
   rendu.setRenderTarget(null);rendu.setClearAlpha(ca0);rt.dispose();U.uNuit.value=vn;U.uNuage.value=vg}
 
 /* ---------- LANCEMENT D'UNE ÈRE ---------- */
-function lancerMonde(){
+function lancerMonde(){document.documentElement.style.background=document.body.style.background='#'+pays(S.ere).sol[1].toString(16).padStart(6,'0');
   const e=E(),D=ere(S.ere),PA=pays(S.ere),st=PA.st;
   for(const k in I)I[k].jeter();I={};if(fond){scene.remove(fond);fond.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
   if(monde){for(const k in monde.geos||{})monde.geos[k].dispose();for(const s of monde.semisV||[])s.jeter();for(const o of monde.decorsM||[])o.removeFromParent()}
