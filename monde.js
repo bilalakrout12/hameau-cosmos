@@ -7,7 +7,7 @@ const hemi=new THREE.HemisphereLight(0xffffff,0x9a8f7a,1.5);scene.add(hemi);
 const soleil=new THREE.DirectionalLight(0xfff1d6,2.9);soleil.castShadow=true;soleil.shadow.mapSize.set(2048,2048);soleil.shadow.bias=-.0005;soleil.shadow.normalBias=.035;soleil.shadow.radius=2.2;scene.add(soleil,soleil.target);
 const LD=new V3(-.56,.74,.37).normalize(),LX=new V3(),LY=new V3();{const f=LD.clone().negate();LX.crossVectors(f,new V3(0,1,0)).normalize();LY.crossVectors(LX,f)}
 let distBase=40,zoom=1,zoomV=1,zoomO=0;const YAW=.3,cible=new V3(0,0,2),PITCH=.95;
-function taille(){const w=innerWidth,h=innerHeight;rendu.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();distBase=borne(12.4/(2*Math.tan(cam.fov*PI/360)*cam.aspect),24,52);
+function taille(){calerHauteur();const w=innerWidth,h=hauteur();rendu.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();distBase=borne(12.4/(2*Math.tan(cam.fov*PI/360)*cam.aspect),24,52);
   const b=rendu.getDrawingBufferSize(new THREE.Vector2());postTaille(rendu,b.x,b.y);hautHud=($('haut').offsetHeight||178)+12}
 addEventListener('resize',taille);
 

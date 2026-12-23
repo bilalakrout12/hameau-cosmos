@@ -28,3 +28,8 @@ const S2={};function svg(n){return S2[n]||(S2[n]=`<svg viewBox="0 0 24 24" aria-
 document.querySelectorAll('[data-i]').forEach(e=>{e.insertAdjacentHTML('afterbegin',svg(e.dataset.i))});
 let enJeu=false;const Q={n:0,s:0,k:0,av:0,fige:0,chauffe:0}; // partie lancée ; niveau de qualité courant
 const V3=THREE.Vector3;
+
+/* iOS, jeu lancé depuis l'icône : la page démarre sous la barre d'état mais sa hauteur annoncée l'oublie, d'où une bande vide en bas.
+   On prend alors la hauteur réelle de l'écran, et tout l'affichage se cale dessus. */
+function hauteur(){const e=screen.height,m=e-innerHeight;return navigator.standalone&&innerWidth==screen.width&&m>0&&m<110?e:innerHeight}
+const calerHauteur=()=>document.documentElement.style.setProperty('--H',hauteur()+'px');calerHauteur();

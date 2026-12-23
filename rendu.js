@@ -15,7 +15,7 @@ const flot=Array.from({length:16},()=>{const e=document.createElement('b');$('fl
 function texte(s,x,y,z,c=''){const f=flot[fi=(fi+1)%16];f.t=1;f.x=x;f.y=y;f.z=z;f.e.textContent=s;f.e.className=c}
 // les gains filent vers le compteur, en haut
 const pcs=Array.from({length:26},()=>{const e=document.createElement('i');e.className='pc';$('vols').append(e);return e});let pi=0;
-function versCompte(x,y,z,n){if(!enJeu||document.hidden)return;proj.set(x,y,z).project(cam);const a=borne((proj.x+1)/2,.02,.98)*innerWidth,b=borne((1-proj.y)/2,.05,.95)*innerHeight,r=$('orB').getBoundingClientRect(),X=r.left+18,Y=r.top+r.height/2;
+function versCompte(x,y,z,n){if(!enJeu||document.hidden)return;proj.set(x,y,z).project(cam);const a=borne((proj.x+1)/2,.02,.98)*innerWidth,b=borne((1-proj.y)/2,.05,.95)*hauteur(),r=$('orB').getBoundingClientRect(),X=r.left+18,Y=r.top+r.height/2;
   for(let i=0;i<n;i++){const e=pcs[pi=(pi+1)%26],u=a+(random()-.5)*60,v=b+(random()-.5)*50;e.animate([{transform:`translate(${a}px,${b}px) scale(.3)`,opacity:1},{transform:`translate(${u}px,${v}px) scale(1.1)`,opacity:1,offset:.25},{transform:`translate(${X}px,${Y}px) scale(.7)`,opacity:1}],{duration:560+i*45,easing:'cubic-bezier(.5,0,.75,.6)'}).onfinish=()=>{$('orB').animate([{transform:'scale(1.1)'},{transform:'none'}],{duration:130});son('piece')}}}
 let toT;function toast(s,mal){const e=$('toast');e.textContent=s;e.className='on'+(mal==2?' petit':mal?' mal':'');clearTimeout(toT);toT=setTimeout(()=>e.className='',mal==2?2200:2900)}
 
@@ -84,5 +84,5 @@ function dessiner(dt){const M=monde,t=M.temps,st=M.st;U.uT.value=t;ambianceLumie
   const L=15.5*zoomV+6;if(abs(L-zoomO)>zoomO*.08){zoomO=L;const c=soleil.shadow.camera;c.left=c.bottom=-L;c.right=c.top=L;c.near=1;c.far=70+L*3;c.updateProjectionMatrix()}
   const tx=2*zoomO/soleil.shadow.mapSize.x,T=soleil.target.position.set(cible.x,0,cible.z-5*zoomV),a=T.dot(LX),b2=T.dot(LY);T.addScaledVector(LX,round(a/tx)*tx-a).addScaledVector(LY,round(b2/tx)*tx-b2);soleil.position.copy(T).addScaledVector(LD,36+zoomO*1.4);
   if(M.fondSpatial){M.fondSpatial[0].position.x=cible.x*.82-26*M.mir;M.fondSpatial[0].position.z=cible.z*.82-26;M.fondSpatial[1].position.x=cible.x*.9;M.fondSpatial[1].position.z=cible.z*.9}
-  for(const f of flot){if(f.t<=0)continue;f.t-=dt*.95;f.y+=dt*1.5;proj.set(f.x,f.y,f.z).project(cam);const Y=(1-proj.y)/2*innerHeight;f.e.style.transform=`translate(${(proj.x+1)/2*innerWidth}px,${Y}px) translate(-50%,-50%) scale(${min(1,(1.05-f.t)*7)})`;f.e.style.opacity=Y<hautHud?0:max(0,min(1,f.t*2.5))}
+  for(const f of flot){if(f.t<=0)continue;f.t-=dt*.95;f.y+=dt*1.5;proj.set(f.x,f.y,f.z).project(cam);const Y=(1-proj.y)/2*hauteur();f.e.style.transform=`translate(${(proj.x+1)/2*innerWidth}px,${Y}px) translate(-50%,-50%) scale(${min(1,(1.05-f.t)*7)})`;f.e.style.opacity=Y<hautHud?0:max(0,min(1,f.t*2.5))}
   rendu.info.reset();if(S.eff&&POST.ok&&Q.n<3)rendreAvecEffets(rendu,scene,cam);else{rendu.setRenderTarget(null);rendu.render(scene,cam)}}

@@ -10,6 +10,8 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#a9dcf2;color:#fff;font:16px/1.3 "Lilita One",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;touch-action:none}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}[hidden]{display:none!important}svg{width:1.25em;height:1.25em;flex:none}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
+/* le corps sert de cadre à tous les éléments fixes : ils suivent la vraie hauteur */
+body{position:fixed;left:0;top:0;width:100%;height:var(--H,100%);transform:translateZ(0)}
 </style></head><body>
 <style>
 #c{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
@@ -78,5 +80,5 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 <div id="dlg"><section role="alertdialog" aria-labelledby="dlgT"><h2 id="dlgT"></h2><p id="dlgX"></p><div><button class="gros" id="dlgN"></button><button class="gros v" id="dlgO"></button></div></section></div>
 <div id="intro"><div><h1>Hameau<span>Cosmos</span></h1><p>D’une hache à la galaxie</p></div><button id="jouer" disabled>Jouer</button></div>
 <script src="three.min.js"></script><script src="outils.js"></script><script src="donnees.js"></script><script src="materiaux.js"></script><script src="modeles.js"></script><script src="nav.js"></script><script src="decor.js"></script><script src="etat.js"></script><script src="monde.js"></script><script src="jeu.js"></script><script src="meca.js"></script><script src="rendu.js"></script><script src="interface.js"></script>
-<script>if('serviceWorker'in navigator&&location.protocol=='https:'||location.hostname=='localhost')navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.storage?.persist?.()</script>
+<script>if('serviceWorker'in navigator&&(location.protocol=='https:'||location.hostname=='localhost')){const deja=navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(deja&&!enJeu)location.reload()});navigator.serviceWorker.register('sw.js').catch(()=>{})}navigator.storage?.persist?.()</script>
 </body></html>
