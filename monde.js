@@ -9,7 +9,7 @@ const LD=new V3(-.56,.74,.37).normalize(),LX=new V3(),LY=new V3();{const f=LD.cl
 let distBase=40,zoom=1,zoomV=1,zoomO=0;const YAW=.3,cible=new V3(0,0,2),PITCH=.95;
 function taille(){calerHauteur();const w=innerWidth,h=hauteur();rendu.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();distBase=borne(12.4/(2*Math.tan(cam.fov*PI/360)*cam.aspect),24,52);
   const b=rendu.getDrawingBufferSize(new THREE.Vector2());postTaille(rendu,b.x,b.y);hautHud=($('haut').offsetHeight||178)+12}
-addEventListener('resize',taille);
+addEventListener('resize',taille);if(navigator.standalone)for(const t of[150,600,1500,3000])setTimeout(taille,t); // iOS corrige sa hauteur après coup
 
 const statique=new THREE.Group(),padsG=new THREE.Group();scene.add(statique,padsG);
 let I={},monde=null,fond=null,joueur=null;
