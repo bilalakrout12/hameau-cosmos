@@ -45,7 +45,9 @@ $('oEvt').onclick=()=>{S.evt=(S.evt+1)%3;if(monde){monde.evtT=delaiEvt();if(S.ev
 $('oSon').onclick=()=>{S.son^=1;majOpt();son('achat')};$('oOmb').onclick=()=>{S.ombre^=1;qualite(0);majOpt()};$('oEff').onclick=()=>{S.eff^=1;qualite(0);majOpt()};
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))),decode=t=>JSON.parse(decodeURIComponent(escape(atob(t.trim()))));
 $('oExp').onclick=()=>{noterStocks();const t=enc(S);$('code').value=t;navigator.clipboard?.writeText(t).then(()=>toast('Code copié'),()=>{$('code').select();toast('Sélectionne et copie le code')})};
-$('oImp').onclick=()=>{let p=null;try{p=propre(decode($('code').value))}catch(e){}if(!p){toast('Ce code n’est pas valide',1);return}dialogue('Charger cette partie ?','Elle remplace la partie en cours.','Charger',()=>{const g=max(S.gen,p.gen)+1;S=p;S.gen=g;lancerMonde();majOpt();fermer();sauver(true)},'Annuler')};
+$('oImp').onclick=()=>{// code de triche : « 100M » donne des pièces, « 100M billets » des billets
+  const tr=$('code').value.trim().match(/^(\d{1,6})\s*([km]?)\s*(billets?)?$/i);if(tr){const n=tr[1]*({k:1e3,m:1e6}[tr[2].toLowerCase()]||1);if(tr[3])S.bi+=n;else S.or+=n;$('code').value='';$('code').blur();fermer();sauver(true);hud(true);toast('+'+fmt(n)+(tr[3]?' billets':' pièces'));son('gagne');return}
+  let p=null;try{p=propre(decode($('code').value))}catch(e){}if(!p){toast('Ce code n’est pas valide',1);return}dialogue('Charger cette partie ?','Elle remplace la partie en cours.','Charger',()=>{const g=max(S.gen,p.gen)+1;S=p;S.gen=g;lancerMonde();majOpt();fermer();sauver(true)},'Annuler')};
 $('oRaz').onclick=()=>dialogue('Tout recommencer ?','Ta partie sera effacée, sans retour possible.','Effacer',()=>{S=neuf(S.gen+1);lancerMonde();majOpt();fermer();sauver(true)},'Annuler');
 
 /* Commandes : joystick n'importe où sur l'écran, ou clavier */
