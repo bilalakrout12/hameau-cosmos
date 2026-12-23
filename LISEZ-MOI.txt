@@ -1,0 +1,18 @@
+HAMEAU COSMOS - version installable
+
+Mettre en ligne (GitHub Pages)
+1. Crée un dépôt et dépose TOUS les fichiers de ce dossier à la racine.
+2. Settings > Pages > Deploy from a branch > main > / (root) > Save.
+3. Attends une minute ou deux : l'adresse du jeu s'affiche sur cette page.
+
+Installer sur iPhone
+1. Ouvre l'adresse dans Safari.
+2. Partager > Sur l'écran d'accueil.
+3. Lance le jeu une fois avec du réseau. Ensuite, il s'ouvre hors ligne.
+
+Reprendre une partie commencée ailleurs
+Dans l'ancien jeu : menu > Copier mon code.
+Dans le nouveau : menu > colle le code > Charger ce code.
+
+Ouvrir index.html directement sur un ordinateur fonctionne aussi.
+Sur iPhone, il faut passer par une adresse en ligne : iOS n'ouvre pas un jeu depuis Fichiers.

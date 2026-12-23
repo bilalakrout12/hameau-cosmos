@@ -1,0 +1,25 @@
+{
+ "name": "Hameau Cosmos",
+ "short_name": "Hameau",
+ "description": "D’une hache à la galaxie",
+ "lang": "fr",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#1f6fd0",
+ "theme_color": "#1f6fd0",
+ "icons": [
+  {
+   "src": "icone-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icone-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}
