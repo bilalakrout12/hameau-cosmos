@@ -33,5 +33,5 @@ const V3=THREE.Vector3;
    On prend alors la hauteur réelle de l'écran, et tout l'affichage se cale dessus. */
 function hauteur(){const e=screen.height,m=e-innerHeight;return navigator.standalone&&innerWidth==screen.width&&m>0&&m<110?e:innerHeight}
 // la page dépasse exprès l'écran (sinon iOS coupe le bas) ; on l'empêche de défiler
-if(navigator.standalone){document.documentElement.classList.add('app');addEventListener('scroll',()=>{if(scrollY)scrollTo(0,0)})}
+if(navigator.standalone){document.documentElement.classList.add('app');addEventListener('scroll',()=>{if(scrollY&&document.activeElement?.tagName!='TEXTAREA')scrollTo(0,0)})}
 const calerHauteur=()=>document.documentElement.style.setProperty('--H',hauteur()+'px');calerHauteur();
