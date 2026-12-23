@@ -45,14 +45,16 @@ $('oEvt').onclick=()=>{S.evt=(S.evt+1)%3;if(monde){monde.evtT=delaiEvt();if(S.ev
 $('oSon').onclick=()=>{S.son^=1;majOpt();son('achat')};$('oOmb').onclick=()=>{S.ombre^=1;qualite(0);majOpt()};$('oEff').onclick=()=>{S.eff^=1;qualite(0);majOpt()};
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))),decode=t=>JSON.parse(decodeURIComponent(escape(atob(t.trim()))));
 $('oExp').onclick=()=>{noterStocks();const t=enc(S);$('code').value=t;navigator.clipboard?.writeText(t).then(()=>toast('Code copié'),()=>{$('code').select();toast('Sélectionne et copie le code')})};
+const CODES={COFFRE:['Gros coffre',1e8,'De quoi bien avancer.'],TRESOR:['Trésor',2e11,'Tout au niveau maximum dans ton ère.'],FORTUNE:['Fortune',1e13,'Tout au maximum, plus le grand projet.'],INFINI:['Argent infini',1e18,'Tu ne compteras plus.'],BILLETS:['100 M de billets',1e8,'Toutes les recherches disponibles.',1]};
 function tricher(n,b){document.activeElement?.blur();fermer();if(b)S.bi+=n;else S.or+=n;sauver(true);hud(true);toast('+'+fmt(n)+(b?' billets':' pièces'));son('gagne')}
 // toucher la ligne « Version » : les mêmes cadeaux, sans clavier
-$('version').onclick=()=>{fermer();choisir('Coup de pouce','Attention, ça raccourcit beaucoup le jeu.',[{i:'piece',n:'100 M de pièces',d:'Le montant exact, quelle que soit l’ère.',f:()=>tricher(1e8)},{i:'piece',n:'Gros coffre',d:`${fmt(1e8*ech())} pièces : 100 M ramenés aux prix de ton ère.`,f:()=>tricher(1e8*ech())},{i:'billet',n:'100 M de billets',d:'Toutes les recherches disponibles, d’un coup.',f:()=>tricher(1e8,1)},{i:'main',n:'Non merci',d:'Je joue normalement.',f(){}}])};
+$('version').onclick=()=>{choisir('Coup de pouce','Les coffres suivent les prix de ton ère. Attention, ça raccourcit beaucoup le jeu.',[{i:'piece',n:'100 M de pièces',d:'Le montant exact, quelle que soit l’ère.',f:()=>tricher(1e8)},...Object.entries(CODES).map(([k,[n,m,d,b]])=>({i:b?'billet':'piece',n,d:`${b?fmt(m)+' billets':fmt(min(1e290,m*ech()))+' pièces'}. ${d} Code : ${k}`,f:()=>tricher(b?m:min(1e290,m*ech()),b)})),{i:'main',n:'Non merci',d:'Je joue normalement.',f(){}}]);fermer()};
 // clavier ouvert : la case remonte au-dessus, et la touche Entrée valide
 $('code').onfocus=()=>{const o=$('opt');o.style.paddingBottom='55vh';setTimeout(()=>$('code').scrollIntoView({block:'center'}),350)};
 $('code').onblur=()=>setTimeout(()=>{$('opt').style.paddingBottom=''},300);
 $('code').onkeydown=ev=>{if(ev.key=='Enter'){ev.preventDefault();$('oImp').click()}};
 $('oImp').onclick=()=>{// code de triche : « 100M » donne des pièces, « 100M billets » des billets
+  const mot=CODES[$('code').value.trim().toUpperCase().normalize('NFD').replace(/[^A-Z]/g,'')];if(mot&&$('code').value.length<20){$('code').value='';tricher(mot[3]?mot[1]:min(1e290,mot[1]*ech()),mot[3]);return}
   const tr=$('code').value.toLowerCase().replace(/[\s\u00a0\u202f.,'’"]/g,'').match(/^\+?(\d{1,15})(k|md|milliards?|m|millions?)?(?:de)?(pi[eè]ces?|cr[eé]dits?|billets?)?$/);
   if(tr){const u=tr[2]||'';$('code').value='';tricher(tr[1]*(u=='k'?1e3:u=='md'||u.startsWith('milliard')?1e9:u?1e6:1),/^b/.test(tr[3]||''));return}
   let p=null;try{p=propre(decode($('code').value))}catch(e){}if(!p){toast('Ce code n’est pas valide',1);return}dialogue('Charger cette partie ?','Elle remplace la partie en cours.','Charger',()=>{const g=max(S.gen,p.gen)+1;S=p;S.gen=g;lancerMonde();majOpt();fermer();sauver(true)},'Annuler')};
