@@ -37,7 +37,7 @@ function tirage(){const K=Object.keys(DECRETS).filter(k=>!(k=='equipe'&&!lv('bu0
 function prendreDecret(k){const e=E();e.dec[k]=(e.dec[k]||0)+1;e.da=max(0,e.da-1);son('gagne');toast(DECRETS[k].n+' : en vigueur');majDalles();panneauMode()}
 function ouvrirDecret(){choisir('Choisis un décret','Il s’applique à tout le village, jusqu’à la fin de l’ère.',tirage().map(k=>({i:DECRETS[k].i,n:DECRETS[k].n,d:DECRETS[k].d+(dec(k)?` Tu l’as déjà ${dec(k)} fois, ça s’ajoute.`:''),f:()=>prendreDecret(k)})))}
 $('choixL').onclick=ev=>{if(performance.now()-choixT0<350)return;const b=ev.target.closest('[data-k]'),q=b&&choixF?.[+b.dataset.k];if(!q)return;$('choix').classList.remove('on');choixF=null;q.f();hud(true)};
-function demanderDepart(q){const D=ere(S.ere+1);dialogue('Partir vers '+D.nom+' ?',`${D.loi} Cette ère devient une colonie : elle continue de te rapporter des pièces, et tu peux y revenir quand tu veux.`,'Partir',()=>acheter(q),'Rester',()=>{q.att=1.5;q.sur=0})}
+function demanderDepart(q){const D=ere(S.ere+1);dialogue('Partir vers '+D.nom+' ?',`${D.loi} Cette ère devient une colonie : elle continue de te rapporter des pièces, et tu peux y revenir quand tu veux.`,'Partir',()=>ouvrirDanse(()=>acheter(q)),'Rester',()=>{q.att=1.5;q.sur=0})}
 function dialogue(t,x,oui,f,non,g){$('dlgT').textContent=t;$('dlgX').textContent=x;$('dlgO').textContent=oui;$('dlgN').textContent=non||'';$('dlgN').hidden=!non;$('dlg').classList.add('on');$('dlgO').onclick=()=>{$('dlg').classList.remove('on');f&&f()};$('dlgN').onclick=()=>{$('dlg').classList.remove('on');g&&g()}}
 function absence(){const s=(Date.now()-S.t)/1000;if(s<120||S.joue<60)return;const d=min(s,8*3600),g=(E().inc*(lv('caisse')?.5:0)+colonies())*d;if(g<1)return;S.or+=g;S.t=Date.now();dialogue('Pendant ton absence',`Tes équipes ont gagné ${fmt(g)} pièces.`,'Encaisser')}
 $('act').onclick=()=>{if(!$('act').disabled&&actF){actF();hud(true)}};$('listeM').onclick=ev=>{const b=ev.target.closest('[data-s]');if(b&&SPEC[b.dataset.s]&&S.bi>=prixSpec()){fermer();choisirSpec(b.dataset.s,1)}};
@@ -58,7 +58,7 @@ function choisirMonde(){choisir('Choisir un monde','Pour découvrir ou faire tes
 const CODES={COFFRE:['Gros coffre',1e8,'De quoi bien avancer.'],TRESOR:['Trésor',2e11,'Tout au niveau maximum dans ton ère.'],FORTUNE:['Fortune',1e13,'Tout au maximum, plus le grand projet.'],INFINI:['Argent infini',1e18,'Tu ne compteras plus.'],BILLETS:['100 M de billets',1e8,'Toutes les recherches disponibles.',1]};
 function tricher(n,b){document.activeElement?.blur();fermer();if(b)S.bi+=n;else S.or+=n;sauver(true);hud(true);toast('+'+fmt(n)+(b?' billets':' pièces'));son('gagne')}
 // toucher la ligne « Version » : les mêmes cadeaux, sans clavier
-$('version').onclick=()=>{choisir('Coup de pouce','Les coffres suivent les prix de ton ère. Attention, ça raccourcit beaucoup le jeu.',[{i:'fusee',n:'Choisir un monde',d:'Commencer directement au monde 2, 3, 4…',f:choisirMonde},{i:'piece',n:'100 M de pièces',d:'Le montant exact, quelle que soit l’ère.',f:()=>tricher(1e8)},...Object.entries(CODES).map(([k,[n,m,d,b]])=>({i:b?'billet':'piece',n,d:`${b?fmt(m)+' billets':fmt(min(1e290,m*ech()))+' pièces'}. ${d} Code : ${k}`,f:()=>tricher(b?m:min(1e290,m*ech()),b)})),{i:'main',n:'Non merci',d:'Je joue normalement.',f(){}}]);fermer()};
+$('version').onclick=()=>{choisir('Coup de pouce','Les coffres suivent les prix de ton ère. Attention, ça raccourcit beaucoup le jeu.',[{i:'fusee',n:'Choisir un monde',d:'Commencer directement au monde 2, 3, 4…',f:choisirMonde},{i:'main',n:'Essayer la danse',d:'Les 20 secondes devant la caméra, sans changer de monde.',f:()=>{fermer();ouvrirDanse(()=>toast('Bien dansé !'),1)}},{i:'piece',n:'100 M de pièces',d:'Le montant exact, quelle que soit l’ère.',f:()=>tricher(1e8)},...Object.entries(CODES).map(([k,[n,m,d,b]])=>({i:b?'billet':'piece',n,d:`${b?fmt(m)+' billets':fmt(min(1e290,m*ech()))+' pièces'}. ${d} Code : ${k}`,f:()=>tricher(b?m:min(1e290,m*ech()),b)})),{i:'main',n:'Non merci',d:'Je joue normalement.',f(){}}]);fermer()};
 // clavier ouvert : la case remonte au-dessus, et la touche Entrée valide
 $('code').onfocus=()=>{const o=$('opt');o.style.paddingBottom='55vh';setTimeout(()=>$('code').scrollIntoView({block:'center'}),350)};
 $('code').onblur=()=>setTimeout(()=>{$('opt').style.paddingBottom=''},300);
@@ -91,7 +91,7 @@ function mesurer(brut){if(brut>.25||!enJeu)return;Q.s+=brut;if(++Q.k<100)return;
 
 /* ---------- BOUCLE ---------- */
 let av=0,sv=0,lienMonde=0;
-function boucle(t){if(window.__arret)return;requestAnimationFrame(boucle);const b=(t-av)/1000||0;av=t;if(enVoyage)return;const dt=min(.05,b);
+function boucle(t){if(window.__arret)return;requestAnimationFrame(boucle);const b=(t-av)/1000||0;av=t;if(enVoyage||danse.on)return;const dt=min(.05,b);
   if(!feuille&&!$('dlg').classList.contains('on')&&!$('choix').classList.contains('on')&&enJeu)etape(dt);else monde.temps+=dt;
   dessiner(dt);monde.hudT=(monde.hudT||0)-dt;if(monde.hudT<=0){monde.hudT=.12;hud()}
   if(enJeu&&(sv+=dt)>8){sv=0;sauver()}mesurer(b)}
