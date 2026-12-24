@@ -4,12 +4,12 @@ const CLE='hameau-cosmos',PLN=42;
 // échelle des prix d'une ère à l'autre, bornée pour rester sous la limite des nombres
 const ech=(i=S.ere)=>pow(10,i<=32?7.6*i:min(278,243.2+(i-32)));
 const echV1=i=>pow(10,i<=10?5.6*i+.24*i*i:i<=26?80+10.4*(i-10):min(275,246.4+(i-26))); // échelle de la première version, pour convertir les anciennes parties
-const dur=()=>S.ere<2?2.2*pow(1.8,S.ere):DUR*pow(1.18,min(S.ere-2,8));const DUR=6; // les grands paliers s'allongent d'ère en ère
+const dur=()=>S.ere<1?2.2:DUR*pow(1.18,min(S.ere-2,8));const DUR=6; // les grands paliers s'allongent d'ère en ère
 const neuf=(gen=0)=>({v:2,gen,t:Date.now(),joue:0,ere:0,or:0,bi:0,rech:{},eres:{},stats:{rec:0,dep:0,pris:0,vend:0,ram:0,tue:0,am:0,vag:0,cmd:0,heros:0},ct:null,nc:0,ncmd:0,son:1,ombre:1,eff:1,evt:0,dif:0});
-const neuveEre=()=>({z:[1,0,0,0,0,0,0,0,0],p:{},st:{},mk:{},vague:0,mon:0,mc:0,me:0,fini:0,inc:0,dec:{},da:0,cmd:null,sp:{},sta:null,req:null,hab:0,aide:0,vu:0,but:[0,0],pl:0,riv:0,glo:0,res:[0,0,0,0,0,0,0,0]});
-// à partir du troisième monde, on n'arrive plus les mains vides : trois zones ouvertes et une première équipe
+const neuveEre=()=>({z:[1,0,0,0,0,0,0,0,0],p:{},st:{},mk:{},vague:0,mon:0,mc:0,me:0,fini:0,inc:0,dec:{},da:0,cmd:null,sp:{},sta:null,req:null,hab:0,aide:0,vu:0,but:[0,0],pl:0,riv:0,glo:0,cof:0,res:[0,0,0,0,0,0,0,0]});
+// à partir du deuxième monde, on n'arrive plus les mains vides : trois zones ouvertes et une première équipe
 const DEPART={bu0:2,po0:1,m0:2,bu1:1,po1:1,m1:1,m2:1,po2:1,caisse:1,marche:1,to0:1,to1:1,mur:1};
-function installer(e){e.z[1]=e.z[3]=1;for(const k in DEPART)e.p[k]=max(e.p[k]||0,DEPART[k]);return e}
+function installer(e,n){e.z[1]=e.z[3]=1;for(const k in DEPART)e.p[k]=max(e.p[k]||0,DEPART[k]);return relier(e,n)}
 const num=(v,d=0)=>typeof v=='number'&&isFinite(v)&&v>=0?v:d;
 // niveau max de chaque amélioration du village : 10 partout, sauf effectifs et bâtiments simples
 const MAXP={bu:5,po:4,so:6,ma:5,caisse:1,lo:5,en:5},maxDe=id=>MAXP[id]??MAXP[id.slice(0,2)]??10;
@@ -28,7 +28,7 @@ function propre(o){ // relit une sauvegarde sans jamais faire confiance à son c
     if(Array.isArray(a.cmd?.l)&&a.cmd.l.length){const l=a.cmd.l.slice(0,3).map(q=>({t:floor(num(q?.t)),n:max(1,floor(num(q?.n,1))),f:floor(num(q?.f))})).filter(q=>[1,3,4,6,7].includes(q.t));if(l.length)e.cmd={l}}
     for(const q of['m0','m1','m2','m3','m4','marche']){const v=floor(num(a.sp?.[q]));if(v==1||v==2)e.sp[q]=v}
     if(a.sta&&typeof a.sta=='object'){e.sta={};for(const q of['s','v','a','t','b','p'])e.sta[q]=num(a.sta[q])}
-    if(+k>=2&&!e.fini&&e.mon<5)installer(e);e.but=[0,1].map(q=>floor(num(a.but?.[q])));e.pl=min(PLN,floor(num(a.pl)));e.riv=num(a.riv);e.glo=min(10,floor(num(a.glo)));e.res=e.res.map((_,q)=>min(999,floor(num(a.res?.[q]))));
+    if(+k>=1&&!e.fini&&e.mon<5)installer(e,+k);relier(e,+k);e.cof=num(a.cof);e.but=[0,1].map(q=>floor(num(a.but?.[q])));e.pl=min(PLN,floor(num(a.pl)));e.riv=num(a.riv);e.glo=min(10,floor(num(a.glo)));e.res=e.res.map((_,q)=>min(999,floor(num(a.res?.[q]))));
     e.hab=min(20,floor(num(a.hab)));e.aide=min(8,floor(num(a.aide)));e.vu=a.vu?1:0;
     if(a.req&&['apporte','bat','rec'].includes(a.req.k)&&[1,3,4,6,7].includes(a.req.t))e.req={k:a.req.k,t:a.req.t,n:max(1,floor(num(a.req.n,1))),f:floor(num(a.req.f)),i:floor(num(a.req.i))%10};
     if(vieux)e.inc*=ech(+k)/echV1(+k);s.eres[k]=e}
@@ -44,7 +44,7 @@ let cloud=null,cloudPret=false,cloudT=0,cloudOcc=false;
 const mieux=(a,b)=>a.gen!=b.gen?a.gen>b.gen:a.joue>b.joue;
 function sauver(force){noterStocks();S.t=Date.now();try{localStorage.setItem(CLE,JSON.stringify(S))}catch(e){}
   if(cloudPret&&!cloudOcc&&(force||Date.now()-cloudT>45e3)){cloudT=Date.now();cloudOcc=true;cloud.set({j:JSON.stringify(S)}).catch(()=>{}).finally(()=>cloudOcc=false)}}
-const E=()=>S.eres[S.ere]||(S.eres[S.ere]=S.ere>=2?installer(neuveEre()):neuveEre());
+const E=()=>S.eres[S.ere]||(S.eres[S.ere]=S.ere>=1?installer(neuveEre(),S.ere):neuveEre());
 const lv=id=>E().p[id]||0,re=id=>S.rech[id]||0,dec=id=>E().dec[id]||0;
 const BASE=[1,5,1.5,13,0,2,30,0];
 const mod=k=>ere(S.ere).mod[k]||1;
@@ -65,7 +65,7 @@ const capStock=()=>24+16*lv('en');
 const MACH=[{z:0,e:[0],s:1,t:1.4},{z:1,e:[2],s:3,t:1.5},{z:3,e:[1,3],s:4,t:2},{z:5,e:[5],s:6,t:1.6},{z:6,e:[4,6],s:7,t:2.5}];
 const cadence=(i,l=lv('m'+i))=>(1+.5*l)*(1+.12*lv('ce'))*(1+.06*re('ingen'))*mod('machine')*(1+.2*dec('cadence'))*spV('m'+i)*bMach()*kMach()/MACH[i].t; // produits par seconde
 const debitMarche=(l=lv('marche'))=>2.4*mod('vente')*(1+.4*l)*(1+.03*nbMaisons())*(1+.4*dec('soldes'))*spV('marche')*bVente()*(loi(3)?2.2:1);
-const capMk=()=>(50+15*lv('marche')+20*lv('en'))*(loi(3)?4:1);
+const capMk=()=>(50+15*lv('marche')+20*lv('en'))*(loi(3)||loi(1)?4:1);
 const pvMur=(l=lv('mur'))=>150*pow(1.34,l)*(1+.2*re('macon'));
 const bonusTir=()=>(1+.15*re('artil'))*(1+.08*lv('ex'))*(1+.3*dec('tours'));
 const degTour=n=>8*pow(1.4,n-1)*bonusTir();

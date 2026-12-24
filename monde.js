@@ -15,7 +15,9 @@ const statique=new THREE.Group(),padsG=new THREE.Group();scene.add(statique,pads
 let I={},monde=null,fond=null,joueur=null;
 const J={x:0,z:3,ry:0,sac:[],ph:0,bouge:0,rec:0,trans:0,tir:0,frappe:0,porte:0,pv:100,ko:0,touche:9,coup:0};
 const fleche=mesh([P(rb(.5,.8,.24,.08),0x3f9bff,0,1.1,0),P(co(.62,.75,4),0x3f9bff,0,.4,0,PI,0,0,1,1,.5)],matGlow,false);scene.add(fleche);
-const loc=(z,x,y)=>{const q=ZONES[z];return[(q.c*CW+x)*monde.mir,q.r*CH+y]};
+// un monde sur deux, le premier quartier est retourné : le marché à la porte, l'atelier au fond
+const retourne=(x,y)=>abs(x)<7&&y>-5&&y<.9?y+7.1:x>9&&y>.9?y-3.2:x>-7&&y>.9&&!(abs(x)<3&&y>8)?y-6.6:y;
+const loc=(z,x,y)=>{const q=ZONES[z];if(!z&&S.ere%2){if(x==5.6&&y==-6.7)x=2.7;else if(x==2.9&&y==-6.4){x=-.3;y=-5}else y=retourne(x,y)}return[(q.c*CW+x)*monde.mir,q.r*CH+y]};
 const ouverte=i=>!!E().z[i];
 function zoneOuverte(x,z){const c=round(x*monde.mir/CW),r=round(z/CH);for(let i=0;i<9;i++)if(ZONES[i].c==c&&ZONES[i].r==r)return ouverte(i);return false}
 // où le joueur peut poser les pieds : zones ouvertes, passage de la porte, terrain devant
@@ -51,11 +53,11 @@ function photographier(D){const n=96,rt=new THREE.WebGLRenderTarget(n,n,{colorSp
 
 /* ---------- LANCEMENT D'UNE ÈRE ---------- */
 function lancerMonde(){document.documentElement.style.background=document.body.style.background='#'+pays(S.ere).sol[1].toString(16).padStart(6,'0');
-  const e=E(),D=ere(S.ere),PA=pays(S.ere),st=PA.st;
+  poserPlan(S.ere);const e=E(),D=ere(S.ere),PA=pays(S.ere),st=PA.st;
   for(const k in I)I[k].jeter();I={};if(fond){scene.remove(fond);fond.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
   if(monde){for(const k in monde.geos||{})monde.geos[k].dispose();for(const s of monde.semisV||[])s.jeter();for(const o of monde.decorsM||[])o.removeFromParent()}
   for(const q of POSE.values())jeterObj(q.o);POSE.clear();for(const q of pads.values())jeterDalle(q);pads.clear();for(const k in texD){texD[k].map.dispose();texD[k].dispose();delete texD[k]}
-  if(joueur)jeterObj(joueur);joueur=heros(st);scene.add(joueur);
+  if(joueur)jeterObj(joueur);joueur=heros(st,mondeId());scene.add(joueur);
   const M=monde={mir:S.ere%2?-1:1,st,noeuds:[],mach:[],marches:[],ouv:[],enn:[],proj:[],tirE:[],vol:[],part:[],clients:[],obs:[],obsDyn:[],spots:[],tours:[],semisV:[],decorsM:[],petits:[],mur:0,vagueT:75,etat:'paix',vole:0,rev:0,revT:0,temps:0,porteO:0,mode:null,modeT:40,anim:[],navRev:-1,vieT:6,jour:.12};
   NAV.sig='';
   rendu.setRenderTarget(null);photographier(D);
@@ -63,9 +65,9 @@ function lancerMonde(){document.documentElement.style.background=document.body.s
   const R=(k,g,n,o)=>I[k]=new Inst(scene,Array.isArray(g)?fusion(g):g,n,o);
   R('piece',[met(P(cy(.2,.2,.07,14),0xffb91f)),met(P(cy(.14,.14,.085,12),0xffdf6a))],420,true);
   [0,2,5].forEach((o,i)=>{R('n'+i,geoNoeud(D.noeuds[i],D.o[o]),14);R('r'+i,geoReste(D.noeuds[i],D.o[o]),14,false)});
-  for(const k in METIER){const q=METIER[k];R(k,geoCorps(q.c,q.h,{...q.o,casque:st==5&&k!='so'?1:0}),6)}
+  for(const k in METIER){const q=METIER[k];R(k,geoCorps(q.c,q.h,{...q.o,tete:st,casque:st==5&&k!='so'?1:0}),6)}
   R('cais',geoCorps(0xd6457a,0xfff0f5,{long:1,chev:0x5a2f1c,tablier:0xfff6ea,pant:0x5b4a7a}),2);
-  [[0xcfc3ae,0x7a4a2c],[0x9fb3bf,0xe9c46a],[0xc7a98c,0x2f2520],[0xb7bfa2,0xa8583a]].forEach(([c,h],i)=>R('c'+i,geoCorps(c,h,{long:i%2,chev:h,peau:[0xf0b78d,0xa86b43,0xd99a6c,0xf5c9a5][i],pant:[0x5b6472,0x6b5648,0x4a5a4a,0x5a4a5f][i]}),12));
+  [[0xcfc3ae,0x7a4a2c],[0x9fb3bf,0xe9c46a],[0xc7a98c,0x2f2520],[0xb7bfa2,0xa8583a]].forEach(([c,h],i)=>R('c'+i,geoCorps(c,h,{tete:st,long:i%2,chev:h,casque:st==5?1:0,peau:[0xf0b78d,0xa86b43,0xd99a6c,0xf5c9a5][i],pant:[0x5b6472,0x6b5648,0x4a5a4a,0x5a4a5f][i]}),12));
   for(const k in METIER)R('b_'+k,geoBras(METIER[k].c,0xf0b78d,k=='so'?0x5b6472:0),14,false);R('b_cais',geoBras(0xd6457a),4,false);R('b_c',geoBras(0xb9ad9a),60,false);
   R('jambe',geoJambe(0x4a4038),150,false);
   R('enn',ennemiMonde(D),40);R('vieF',[P(bx(1.12,.2,.05),0x2a1c12)],50,false);R('vieE',[lum(P(bx(1,.12,.08),0xff4a3d))],50,false);R('vieJ',[lum(P(bx(1,.12,.08),0x5fdc5a))],2,false);
@@ -95,14 +97,14 @@ function planVillage(){const L=[],D=ere(S.ere),st=monde.st,m=monde.mir,Y=STYLE[s
     const pal=(cle,q,ty,sp)=>{a(z,cle,0,()=>mesh(palette()),q[0],q[1],[[0,0,.66,.6]],{spot:sp,ty});const dx=q[0]-x,dy=q[1]-y,h=abs(dx)>abs(dy),g=(h?abs(dx)-W/2-.66:abs(dy)-1.03-.6)+.12,c=h?[x+Math.sign(dx)*(W/2+g/2-.06),y]:[x,y+Math.sign(dy)*(1.03+g/2-.06)];a(z,'t'+cle,0,()=>mesh(tapis(g,Y)),c[0],c[1],[h?[0,0,g/2,.45]:[0,0,.45,g/2]],{ry:h?0:PI/2})};
     ent.forEach((q,k)=>pal('e'+i+k,q,MACH[i].e[k],{k:'ent',i,j:k}));pal('s'+i,sor,MACH[i].s,{k:'sor',i})};
   mac(0,0,.5,-4,[[-3,-4]],[4,-4]);mac(1,1,-1,-4,[[2.6,-4]],[-4.6,-4]);mac(2,3,0,-4.6,[[-4.4,-4.6],[4.4,-4.6]],[0,-1.3]);mac(3,5,-1,-4,[[2.6,-4]],[-4.6,-4]);mac(4,6,0,-4.6,[[-4.4,-4.6],[4.4,-4.6]],[0,-1.3]);
-  const mk=(k,z,x,y)=>{a(z,'mk'+k,0,()=>{const o=etal(D,st);const p=new THREE.Mesh(new THREE.PlaneGeometry(1.3,.44),matMode);p.position.set(0,2.62,-.4);p.userData.garde=0;o.add(p);return o},x,y,[[0,.2,1.45,.95]],{mk:k});if(lv('caisse'))a(z,'cp'+k,1,()=>comptoir(D,st),x-3.1,y+3.6,[[0,0,.98,.42],[-.1,-.85,.32]],{})};
+  const mk=(k,z,x,y)=>{a(z,'mk'+k,0,()=>{const o=etalMonde(D,st);const p=new THREE.Mesh(new THREE.PlaneGeometry(1.3,.44),matMode);p.position.set(0,2.62,-.4);p.userData.garde=0;o.add(p);return o},x,y,[[0,.2,1.45,.95]],{mk:k});if(lv('caisse'))a(z,'cp'+k,1,()=>comptoir(D,st),x-3.1,y+3.6,[[0,0,.98,.42],[-.1,-.85,.32]],{})};
   mk(0,0,6.3,3.4);mk(1,6,6.6,3.8);
   [['to0',0,-6.2,-8.7],['to1',0,6.2,-8.7],['to2',1,-6,-8.7],['to3',2,6,-8.7]].forEach(([id,z,x,y])=>{const l=lv(id);a(z,id,rangTour(l),()=>tour(l,D),x,y,[[0,0,.8]],{on:l>0,tour:id})});
   for(let i=0;i<6;i++){const l=lv('ma'+i),k=min(3,max(0,l-1)),t=D.maison;a(2,'ma'+i,l,()=>{const o=maison(t,l,D,i,st);if(l>=5)o.scale.setScalar(1.08);return o},-7.5+7.5*(i%3),i<3?-5.8:2.3,t==5?[[0,0,1.3+k*.07],[k>=2?1.35:0,-.2,.4]]:[[k>=2?.42:0,.05,1.05+k*.08+(k>=2?.5:0),1.02]],{on:l>0})}
   a(4,'cas',0,()=>caserne(D,st),0,-5.6,[[0,0,2.65,1.5],[-2.35,.75,.75],[2.35,.75,.75]]);
   a(7,'cen',0,()=>centrale(D,st),0,-4.8,st<=1?[[0,0,2]]:st<=4?[[0,0,3.75,1.5]]:[[0,0,2.3],[-3.3,0,.7,.75],[3.3,0,.7,.75]],{ce:1});
   a(8,'mon',E().mon,()=>monument(S.ere,E().mon,D),0,-3,[[0,0,4.25]]);
-  {const i=mecaId(),tr=i==2;a(3,tr?'lasta':'sta',i,()=>{const o=mesh(modeleStation(i,D,Y,st));if(i==3){const p=new THREE.Mesh(new THREE.PlaneGeometry(2.36,1.28),matCours);p.position.set(0,1.75,.14);o.add(p)}return o},tr?-10:4.8,tr?-33.6:6.2,[tr?[0,0,3.4,1.3]:[0,0,1.6]],{sta:1})}
+  {const i=mecaId(),tr=i==2;a(3,tr?'lasta':'sta',i,()=>{const o=mesh(modeleStation(i,D,Y,st));if(i==3){const p=new THREE.Mesh(new THREE.PlaneGeometry(2.36,1.28),matCours);p.position.set(0,1.75,.14);o.add(p)}return o},tr?-10-ZONES[3].c*CW:4.8,tr?-13.6-ZONES[3].r*CH:6.2,[tr?[0,0,3.4,1.3]:[0,0,1.6]],{sta:1})}
   a(0,'res',0,()=>mesh(modeleReserve(D,Y)),8.4,-6.6,[[0,0,1.35,.75]],{res:1});
   // mobilier de zone
   const mob=(z,cle,k,x,y,ob,ry=0)=>a(z,cle,0,()=>mesh(MOD[k](D,Y,graine(z))),x,y,ob,{ry});
@@ -124,7 +126,7 @@ function planPetits(M,D,st){ // caisses, tonneaux, bacs à fleurs : jamais sur u
     const F=VERDURE[S.ere]||VERDURE[st>=5?9:0];for(let e=0,m2=0;e<160&&m2<7;e++){const p=[x0+(al()-.5)*20,z0+(al()-.5)*16.5],f=F[floor(al()*F.length)],s=.62+al()*.3;if(abs(p[1]-axe)<2.7||abs(p[0]-x0)<2.5&&p[1]>axe-1||z==0&&abs(p[0])<3.4)continue;if(pts.some(a=>seg(p,a,[x0+(a[0]-x0)*.55,axe])<1.9))continue;if(PL.some(a=>hypot(a.x-p[0],a.y-p[1])<(a.cle=='mon'?6.2:a.cle=='cas'||a.cle=='cen'?5.4:3))||V.some(a=>hypot(a[0]-p[0],a[1]-p[1])<2.6)||M.petits.some(a=>hypot(a.x-p[0],a.y-p[1])<2.3)||NOEUDS.some(([,zz,xs])=>zz==z&&(p[0]-x0)*M.mir>min(...xs)-1.9&&(p[0]-x0)*M.mir<max(...xs)+1.9))continue;
       if(z==0&&(p[0]*M.mir>2.4&&p[1]>1)||z==6&&(p[0]-x0)*M.mir>2)continue;
       M.petits.push({z,x:p[0],y:p[1],k:4,rr:f[1],L:dep(MOD[f[0]](D,Y,graine(e)),p[0],0,p[1],al()*6,s)});m2++}})}
-const VERDURE=[[['chene',.42],['bouleau',.36],['buisson',.5],['rocher',.75]],[['cypres',.42],['chene',.42],['buisson',.5],['rocher',.75]],[['automne',.42],['buissonSec',.45],['tasCharbon',.8]],[['arbreVille',.6],['arbreVille',.6],['lampad',.25]],[['cactus',.4],['rocherOcre',.75],['buissonSec',.45]],[['cristalG',.55],['conteneur',.9]],[['rocherLune',.75],['cristalG',.55]],[['rocherMars',.75],['buissonMars',.4]],[['conteneur',.9],['cristalG',.55]],[['cristalG',.55],['cristalG',.6]]];
+const VERDURE=[[['chene',.42],['bouleau',.36],['buisson',.5],['rocher',.75]],[['sapinN',.45],['buissonN',.5],['rocherN',.75],['buissonN',.5]],[['automne',.42],['buissonSec',.45],['tasCharbon',.8]],[['arbreVille',.6],['arbreVille',.6],['lampad',.25]],[['cactus',.4],['rocherOcre',.75],['buissonSec',.45]],[['cristalG',.55],['conteneur',.9]],[['rocherLune',.75],['cristalG',.55]],[['rocherMars',.75],['buissonMars',.4]],[['conteneur',.9],['cristalG',.55]],[['cristalG',.55],['cristalG',.6]]];
 const NOEUDS=[[0,0,[-10.2,-7.6],-5.2],[1,1,[7.4,10],-7],[2,5,[7.4,10],-7]]; // ressource, zone, colonnes, première ligne
 
 /* ---------- MISE À JOUR DU VILLAGE CONSTRUIT ---------- */
@@ -146,8 +148,7 @@ function refaire(neufId){
   // petits objets solides
   ZONES.forEach((_,z)=>{if(!e.z[z])return;const L=M.petits.filter(p=>p.z==z);if(!L.length)return;poser('po'+z,0,()=>mesh(L.flatMap(p=>p.L)));for(const p of L)M.obs.push({x:p.x,z:p.y,r:p.rr??[.5,.34,.48,.5][p.k]})});
   // ressources
-  NOEUDS.forEach(([r,z,xs,z0])=>{if(!e.z[z])return;if(!M.noeuds.some(q=>q.r==r))for(let k=0;k<12;k++){const[x,y]=loc(z,xs[k%2]+(k%4<2?-.2:.2),z0+floor(k/2)*2.35);M.noeuds.push({r,x,z:y,v:4,t:0,s:.01,sec:0,ry:k*1.7,res:null,j:k>7?1:0})}});
-  NOEUDS.forEach(([r,z,xs,z0])=>{if(e.z[z]){const[x,y]=loc(z,(xs[0]+xs[1])/2,z0+4.5*2.35);decal('toi'+r,x,y,'À toi','main','#8fe3ff',1.5)}});
+  NOEUDS.forEach(([r,z,xs,z0])=>{if(!e.z[z])return;if(!M.noeuds.some(q=>q.r==r))for(let k=0;k<12;k++){const[x,y]=loc(z,xs[k%2]+(k%4<2?-.2:.2),z0+floor(k/2)*2.35);M.noeuds.push({r,x,z:y,v:4,t:0,s:.01,sec:0,ry:k*1.7,res:null})}});
   M.noeuds.forEach(q=>M.obs.push({x:q.x,z:q.z,r:.5}));
   // aire d'atterrissage des commandes, livraison du grand projet
   {const[x,z]=loc(0,-3.2,4.9);M.aire={x,z};if(cmdOuvert())M.spots.push({k:'cmd',x,z}),decal('cmd',x,z,'Commandes','','#ffffff',3.7,1)}
@@ -254,4 +255,5 @@ function animerVie(dt){const M=monde,t=M.temps,V=pays(S.ere).vie,m=M.mir;
   if(M.volant){const o=M.volant;M.volT=(M.volT??22)-dt;if(M.volT<0){const p=-M.volT/15;if(p>=1){M.volT=34+random()*22;o.visible=false}else{if(!o.visible){o.visible=true;M.volD=random()<.5?-1:1;M.volZ=cible.z-16*max(1,zoomV*.7)+random()*5}const w=26*max(1,zoomV*.8);o.position.set(cible.x+M.volD*(p*2-1)*w,o.userData.queue?9+sin(t)*.6:7.5,M.volZ+sin(p*3)*3);o.rotation.y=o.userData.queue?M.volD*PI/2:M.volD>0?0:PI;if(o.userData.queue)o.userData.queue.rotation.x=sin(t*2)*.35;for(const[r,x,v]of o.userData.tourne||[])r.rotation[x]+=v*dt}}}
   for(const[o,x,v]of M.tournants)o.rotation[x]+=v*dt;if(M.tourneC)for(const[o,x,v]of M.tourneC)o.rotation[x]+=v*dt;
   // pollen le jour, lucioles la nuit
+  if(pays(S.ere).neige){for(let i=0;i<70;i++){const x=cible.x+((i*7.3+t*(.3+i%3*.15)+sin(t*.6+i)*.8-cible.x)%26+26)%26-13,z=cible.z+((i*5.1+t*.25-cible.z)%34+34)%34-20,y=7-((i*1.7+t*(.9+i%4*.22))%7);I.grain.push(x,y,z,0,1.5+i%3*.6);I.grain.teindre(1.25,1.3,1.4)}return}
   const n=U.uNuit.value,esp=ere(S.ere).espace,c=esp?[.6,.9,1.3]:n>.4?[1.5,1.4,.35]:[1,.98,.85];for(let i=0;i<46;i++){const a=i*2.399,x=cible.x+((i*7.3+t*(.35+i%3*.1)+sin(t*.4+a)*1.4-cible.x*.98)%26+26)%26-13,z=cible.z+((i*5.1+sin(t*.3+a)*1.6-cible.z*.98)%34+34)%34-20,f=n>.4&&!esp?max(0,sin(t*1.8+a)):.8;if(f>.05)I.grain.push(x,.5+(i%7)*.42+sin(t*.8+a)*.35,z,0,f*(n>.4?1.5:.9)),I.grain.teindre(...c)}}

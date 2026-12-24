@@ -10,9 +10,9 @@ const accP=()=>[1,3,4,6,7],nomO=t=>ere(S.ere).o[t][0];
 const MECA=[
  {n:'Feu de veillée',cap:40,acc:()=>[0],d:'La nuit, tes ouvriers ralentissent dans le noir. Garde ce feu allumé avec des rondins : ils iront alors plus vite que le jour.',
   txt:m=>phaseNuit()?m.s>0?'Le feu brûle : ouvriers +30 %':'Éteint : ouvriers −35 %':'Il servira cette nuit',maj(dt,m){if(phaseNuit()&&m.s>0)m.s=max(0,m.s-dt*.2)}},
- {n:'Écurie des chevaliers',cap:12,acc:()=>[1,3,4],d:'Équipe des chevaliers avec tes produits, puis choisis où les envoyer. Chaque épée fournie augmente leurs chances.',
-  txt:m=>m.p?'Butin rapporté : viens le chercher':m.t>0?'En expédition : '+Math.ceil(m.t)+' s':`${m.s}/12 équipements, dont ${m.b} épées`,
-  maj(dt,m){if(m.t>0){m.t=max(0,m.t-dt);if(!m.t){const D=EXPE[m.a]||EXPE[0],ok=random()<D.c+m.b*.02;m.p=ok?D.g:.4;if(ok){compteur('exp');if(m.a==2)compteur('dragon')}m.b=0;toast(ok?'Expédition réussie !':'Les chevaliers rentrent bredouilles, ou presque.',ok?0:1);son(ok?'gagne':'perte')}}
+ {n:'Écurie des chevaliers',cap:12,acc:()=>[1,3,4],d:'Ici règne un seigneur : un quart de tes ventes part dans son coffre. Équipe des chevaliers avec tes produits et envoie-les en expédition. À chaque réussite, il te rend tout son coffre, doublé. Chaque épée fournie augmente leurs chances.',
+  txt:m=>m.p?'Butin rapporté : viens le chercher':m.t>0?'En expédition : '+Math.ceil(m.t)+' s':`${m.s}/12 équipements, dont ${m.b} épées. Coffre du seigneur : ${fmt(E().cof||0)}`,
+  maj(dt,m){if(m.t>0){m.t=max(0,m.t-dt);if(!m.t){const D=EXPE[m.a]||EXPE[0],ok=random()<D.c+m.b*.02;m.p=ok?D.g:.4;if(ok){compteur('exp');rendreCoffre();if(m.a==2)compteur('dragon')}m.b=0;toast(ok?'Expédition réussie !':'Les chevaliers rentrent bredouilles, ou presque.',ok?0:1);son(ok?'gagne':'perte')}}
     if(m.p&&J.zone?.k=='sta'){recolter(rente()*30*m.p,m.p>=2?2:0);m.p=0}},
   act:m=>m.t>0||m.p?null:{n:'Envoyer',ok:m.s>=12,f(){choisir('Où les envoyer ?',`Avec ${m.b} épées, chances +${m.b*2} %.`,EXPE.map((q,i)=>({i:q.i,n:q.n,d:`${round(min(1,q.c+m.b*.02)*100)} % de réussite, butin ×${String(q.g).replace('.',',')}, ${q.t} secondes.`,f(){m.s=0;m.a=i;m.t=q.t;son('porte');monde.chev=[0,1,2].map(k=>({x:monde.sta.x+k*.8-.8,z:monde.sta.z+2,ry:0,ph:k,s:1}))}})))}}},
  {n:'Gare de marchandises',get cap(){return 40+30*min(4,E().mon)},acc:accP,d:'Ici, tout part par le rail. Le marché ne paie que la moitié du prix, mais le train paie 2,5 fois, et 3,5 fois si le quai est plein. Il passe toutes les minutes, dehors, devant la porte. Tes porteurs chargent le quai avec toi. Attention : il écrase tout ce qui est sur la voie, toi compris.',
@@ -33,8 +33,8 @@ const MECA=[
   act:m=>monde.me.vol>0?null:monde.me.dec?allumage(m):{n:'Lancer',ok:m.s>=5,f(){choisir('Quelle mission ?',`Fusée remplie à ${m.s*5} %, série de ${m.a}.`,MISS.map(q=>{const c=borne(.12+m.s*.02+q.c,.02,.6);return{i:q.i,n:q.n,d:`${round(c*100)} % de base, +${ALL} % par allumage réussi. Prime ×${String(q.g).replace('.',',')}.`,f(){monde.me.dec={q,c,k:0,t:monde.temps}}}}))}}},
  {n:'Bouclier orbital',cap:30,acc:()=>[1],d:'Des météorites tombent sur la station : évite les cercles rouges, puis ramasse leur cœur précieux. Si l’une touche une machine, reste à côté pour la réparer, sinon tes ouvriers mettront 45 secondes. Charge ce bouclier en métal pur pour protéger tes machines.',
   txt:m=>`Charge ${floor(m.s)}/30, 6 par averse. ${m.s>=6?'Machines protégées':'Machines exposées'}`,maj:averse},
- {n:'Réserve d’oxygène',cap:60,acc:()=>[0,5],d:'Tout le monde respire grâce à cette réserve. Remplis-la de régolithe ou de glace (la glace vaut triple). Des fuites s’ouvrent dans la base et la vident trois fois plus vite : cours les boucher en restant dessus. Au-dessus de la moitié, tes équipes accélèrent ; à zéro, tout ralentit.',
-  txt:m=>`Oxygène ${floor(m.s)}/60. `+(m.s>30?'Ouvriers +30 %':m.s>0?'Ouvriers normaux':'Vide : ouvriers −40 %'),maj:fuites,poids:t=>t==5?3:1},
+ {n:'Réservoir d’oxygène',cap:60,acc:()=>[0,5],d:'Tout le monde respire grâce à ce réservoir. Récolte toi-même du régolithe ou de la glace et pose-les dedans (la glace vaut triple). Des fuites s’ouvrent dans la base et le vident trois fois plus vite : cours les boucher en restant dessus. Au-dessus de la moitié, tes équipes accélèrent ; à zéro, tout ralentit.',
+  txt:m=>`Oxygène ${floor(m.s)}/60. `+(m.s>30?'Ouvriers +30 %':m.s>0?'Ouvriers normaux':'Vide : ouvriers −40 %'),maj:fuites,poids:t=>t==5?6:2},
  {n:'Paravent',cap:30,acc:()=>[1],d:'Mars est à reverdir : devant la porte, plante des arbres sur les emplacements marqués, contre quatre produits chacun. Les tempêtes de sable ralentissent tout et ensablent tes machines : reste à côté pour les nettoyer. Elles découvrent aussi des pépites. Charge ce paravent en acier rouge pour protéger tes machines.',
   txt:m=>`Charge ${floor(m.s)}/30, 8 par tempête. ${m.s>=8?'Machines protégées':'Machines exposées'}`,maj:tempete},
  {n:'Harpon à astéroïdes',cap:24,acc:()=>[1],d:'Charge du platine, puis tire quand le curseur passe au centre. Plus tu es précis, plus l’astéroïde est riche.',
@@ -124,7 +124,7 @@ function majMeca(dt){const M=monde,e=E();
     const k=L[floor(random()*L.length)];M.evtD=k;const v=M.evt={k,t:EVT[k].t};EVT[k].deb(v);toast(v.txt,k=='fete'||k=='marchand'?0:1)}}
 // dépôt d'un objet à la station ou chez l'habitant ; renvoie vrai si pris
 function deposer(s){const m=s.k=='sta'?STA():null,q=E().req,k=meca();
-  if(m){if(mecaId()==1&&(m.t>0||m.p)||mecaId()==9&&m.t>0||m.s>=k.cap)return-1;const A=k.acc(),i=J.sac.findIndex(t=>A.includes(t));if(i<0)return-1;const t=J.sac.splice(i,1)[0];m.s=min(k.cap,floor(m.s)+(k.poids?k.poids(t):1));m.v+=valeur0(t)/ech();if(mecaId()==1&&t==4||loi(2)&&t==7)m.b++;S.stats.vend++;return t}
+  if(m){if(mecaId()==1&&(m.t>0||m.p)||mecaId()==9&&m.t>0||m.s>=k.cap)return-1;const A=k.acc(),i=J.sac.findIndex(t=>A.includes(t));if(i<0)return-1;const t=J.sac.splice(i,1)[0];m.s=min(k.cap,m.s+(k.poids?k.poids(t):1));m.v+=valeur0(t)/ech();if(mecaId()==1&&t==4||loi(2)&&t==7)m.b++;S.stats.vend++;return t}
   if(!q||q.k!='apporte'||q.f>=q.n)return-1;const i=J.sac.indexOf(q.t);if(i<0)return-1;J.sac.splice(i,1);q.f++;return q.t}
 
 /* ---------- MODÈLES ET DESSIN ---------- */

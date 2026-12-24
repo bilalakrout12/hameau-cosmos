@@ -68,6 +68,12 @@ const ZONES=[
  {id:'z7',c:1,r:2,cout:7e6,besoin:['z6'],de:5,x:0,z:8.4,d:'Accélère toutes tes machines et tes équipes.'},
  {id:'z8',c:-1,r:2,cout:3e7,besoin:['z4','z6'],de:4,x:0,z:8.4,d:'Le grand projet qui ouvre l’ère suivante.'}
 ];
+/* Plan du village : les colonnes changent d'un monde à l'autre, le nord (porte, tours) reste en place.
+   A = assemblage puis chef-d'œuvre, B = troisième ressource puis énergie, C = caserne puis grand projet ; ordre : ouest, centre, est */
+const PLANS=['CAB','BCA','ACB','CBA','ABC','BAC'],SUITE={A:[3,6],B:[5,7],C:[4,8]},SUD=[[2,3.75],[0,-2.4],[1,0]];
+function poserPlan(n){const p=PLANS[n%6];[...p].forEach((k,c)=>{const[a,b]=SUITE[k],[de,x]=SUD[c],h=ZONES[a],q=ZONES[b];h.c=q.c=c-1;h.r=1;q.r=2;h.de=de;h.x=x;h.z=8.4;h.besoin=[...new Set([...(a==3||a==5?['z1']:['z2']),...(a==5||a==4?['z3']:[]),'z'+de])]})}
+// zone du nord indispensable pour rejoindre une zone ouverte
+function relier(e,n){const p=PLANS[n%6];[...p].forEach((k,c)=>{const[a,b]=SUITE[k];if(e.z[b])e.z[a]=1;if(e.z[a])e.z[SUD[c][0]]=1});return e}
 // Recherches : m = niveau max dans la première ère, p = niveaux gagnés à chaque nouvelle ère atteinte, f = plafond absolu
 const RECH=[
  {id:'sac',n:'Sac à dos',i:'sac',d:l=>`${10+3*l} objets portés`,b:3,g:1.32,m:5,p:2,f:40},
@@ -106,9 +112,9 @@ const PAYS=[
  {st:0,sol:['herbe',0x7fb843],terre:['terre',0xc9995f],route:['terre',0xb98650],sec:0xffe9a0,roc:0x9c8f7c,rive:0xd9bd84,relief:[9,4,1],eau:[0x7fdcec,0x2f9fd6,0xffffff,0,1],
   soleil:0xfff0cf,ombre:0xb9d8ff,bas0:0x9a8a5c,sc:[['chene',4,.8,1.25],['bouleau',3,.8,1.2],['buisson',3,.8,1.3],['rocher',1.2,.7,1.4]],bas:[['touffe',1500],['fleur',300],['champi',26],['caillou',60]],berge:'roseau',
   rep:['ruine','cabane','grandChene','menhirs','puits','meules','charrette','etang'],loin:['moulinEau','cabane','meules','grandChene'],vie:['oiseaux','barques']},
- {st:1,sol:['herbe',0x74a844],terre:['terre',0xb39468],route:['paves',0xb5ab9b],sec:0xf2dd9a,roc:0x8f8b84,rive:0xb9a680,relief:[13,6,1.4],eau:[0x6fc6cf,0x2b7fa6,0xf2fbff,0,1],
-  soleil:0xffe8c4,ombre:0xb4cbee,bas0:0x8a7a58,sc:[['cypres',3,.8,1.3],['chene',3,.8,1.2],['buisson',2,.8,1.2],['rocher',2.4,.8,1.7]],bas:[['touffe',1400],['fleur',170],['caillou',110]],berge:'roseau',
-  rep:['tourRuine','vigne','menhirs','ruine','charrette','vigne','puits','meules'],loin:['chateauLoin','vigne','tourRuine','moulinEau'],vie:['corbeaux','barques']},
+ {st:1,neige:1,sol:['sable',0xe6eef6],terre:['terre',0xa8937c],route:['paves',0xa3a4ab],sec:0xffffff,roc:0x8d93a0,rive:0xdfe8f2,relief:[15,8,1.4],eau:[0xd3ecf6,0x86b4d2,0xffffff,0,.35],
+  soleil:0xffdfb8,ombre:0xa9c0f2,bas0:0xb4bccb,sc:[['sapinN',6,.8,1.5],['buissonN',2,.8,1.3],['rocherN',2,.8,1.6]],bas:[['touffeN',260],['caillou',90]],berge:'touffeN',
+  rep:['tourRuine','cabane','menhirs','ruine','charrette','cabane','puits','tourRuine'],loin:['chateauLoin','cabane','tourRuine','chateauLoin'],vie:['corbeaux','barques']},
  {st:2,sol:['herbe',0xa5a45a],terre:['terre',0x8d7a63],route:['paves',0x77716b],sec:0xd9b071,roc:0x7d756c,rive:0x7b6c58,relief:[5,3,1],eau:[0x7ba39a,0x3f6a6c,0xd9d2bd,0,.7],
   soleil:0xffd9a8,ombre:0xb9bfd6,bas0:0x7a6650,sc:[['automne',4,.8,1.2],['buissonSec',2,.8,1.2],['rocher',1,.7,1.2],['tasCharbon',.7,.8,1.2]],bas:[['toufseche',1200],['caillou',130]],berge:'toufseche',
   rep:['gazometre','wagons','usine','tasGrand','cheminees','usine','gazometre','wagons'],loin:['usine','cheminees','gazometre','usine'],vie:['train','dirigeable']},

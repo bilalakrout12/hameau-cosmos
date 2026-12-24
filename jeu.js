@@ -14,12 +14,12 @@ function etape(dt){
   // la porte s'ouvre quand on s'en approche, et pour les clients en temps de paix
   const pres=abs(J.x)<2.6&&abs(J.z-NORD)<3.1&&J.ko<=0,cl=M.etat=='paix'&&M.clients.some(c=>abs(c.z-NORD)<2.6&&abs(c.x)<2.5);M.porteV=pres||cl||M.mur<=0?1:0;if(M.porteV&&!M.porteA)son('porte');M.porteA=M.porteV;M.porteO+=(M.porteV-M.porteO)*min(1,dt*9);
   recolteJ(dt);spotsJ(dt);dallesJ(dt);combatJ(dt);
-  for(const n of M.noeuds){if(n.v<=0){n.t-=dt;if(n.t<=0){n.v=n.j?6:4;n.s=.05}}else n.s+=(1-n.s)*min(1,dt*5);n.sec*=1-min(1,dt*7)}
+  for(const n of M.noeuds){if(n.v<=0){n.t-=dt;if(aToi(n))n.t-=dt*2.5;if(n.t<=0){n.v=4;n.s=.05}}else n.s+=(1-n.s)*min(1,dt*5);n.sec*=1-min(1,dt*7)}
   // machines : on mesure aussi ce qui les freine, pour conseiller le joueur
   for(const m of M.mach){if(!m.ouv)continue;const q=MACH[m.i],deux=q.e.length>1,plein=m.s>=capStock(),vide=m.n<1||deux&&m.n2<1;m.act=0;if(!vide&&!plein&&!m.casse&&!m.feu){m.act=1;m.prog+=dt*cadence(m.i)*(m.sable?.35:1)*pression(m,dt);while(m.prog>=1&&m.n>=1&&(!deux||m.n2>=1)&&m.s<capStock()){m.prog--;m.n--;if(deux)m.n2--;m.s+=spec('m'+m.i)?.x&&random()<spec('m'+m.i).x?2:1;m.boum=1}if(m.prog>1)m.prog=1}
     const k=min(1,dt/9);m.occ+=(m.act-m.occ)*k;m.vide+=((vide&&!plein?1:0)-m.vide)*k;m.plein+=((plein?1:0)-m.plein)*k}
   for(const o of M.ouv)ouvrier(o,dt);
-  for(const mk of M.marches)if(mk.ouv)marche(mk,dt);
+  majCara(dt);for(const mk of M.marches)if(mk.ouv)marche(mk,dt);
   majClients(dt);
   // chacun garde ses distances, et personne ne traverse les murs
   const G=M.ouv.filter(o=>!vole(o));ecarter(G);for(const o of G){const dx=o.x-J.x,dz=o.z-J.z,d=hypot(dx,dz);if(d<.7&&d>.01&&J.bouge>.1){o.x+=dx/d*(.7-d)*.6;o.z+=dz/d*(.7-d)*.6}degager(o,.26,M.obs);degager(o,.26,M.obsDyn);
@@ -35,7 +35,7 @@ function recolteJ(dt){const M=monde;J.rec-=dt;if(J.ko>0||J.combat>0)return;if(J.
   if(!b){J.frappe=max(0,J.frappe-dt*4);return}
   J.frappe=1;J.dur=.4/(1+.15*re('force'));if(J.immo>.05)tourne(J,atan2(b.x-J.x,b.z-J.z),dt*12);
   if(J.rec<=0){J.rec=J.dur;coup(b);const ty=[0,2,5][b.r];for(let k=random()<.25*dec('abond')?2:1;k--;)if(J.sac.length<capSac()){voler('o'+ty,b.x,1,b.z,J);J.sac.push(ty)}S.stats.rec++;contrat('rec',1);son('coup')}}
-function coup(n){n.v--;n.sec=1;eclats(n.x,1,n.z,3);if(n.v<=0){n.t=n.j?2.2:loiM(8)?9:4.4;n.res=null;eclats(n.x,.8,n.z,5);for(let i=0;i<4;i++)poussiere(n.x,n.z)}}
+function coup(n){n.v--;n.sec=1;eclats(n.x,1,n.z,3);if(n.v<=0){n.t=loiM(8)?9:4.4;n.res=null;eclats(n.x,.8,n.z,5);for(let i=0;i<4;i++)poussiere(n.x,n.z)}}
 const brut=t=>t==0||t==2||t==5;
 function spotsJ(dt){J.trans-=dt;if(J.ko>0)return;const M=monde,pas=min(.07,.8/capSac());let garde=0;J.zone=null;
   for(const s of M.spots){const pal=s.k=='ent'||s.k=='sor',d=hypot(s.x-J.x,s.z-J.z);if(d>(pal?1.75:s.k=='cmd'?2.7:s.k=='sta'?mecaId()==2?4.2:3:s.k=='hab'?2.3:s.k=='res'?2.2:1.45)){if(s.k=='res')s.pause=0;continue}J.zone=s;
@@ -67,19 +67,21 @@ function acheter(q){
     if(q.id=='caisse')toast('La caissière encaisse pour toi : plus rien à ramasser.');
     if(/^m\d/.test(q.id)){const m=monde.mach[+q.id[1]];m.occ=.5;m.vide=m.plein=0}}
   const p=pads.get(q.id);if(p)p.att=.55;contrat('am',1);hud(true)}
-function voyager(i){noterStocks();S.ere=i;E();$('voile').classList.add('on');son('ere');setTimeout(()=>{lancerMonde();sauver(true);$('voile').classList.remove('on');carte()},650)}
+let enVoyage=0;function voyager(i){if(enVoyage)return;noterStocks();enVoyage=1;$('voile').classList.add('on');son('ere');setTimeout(()=>{S.ere=i;E();lancerMonde();enVoyage=0;sauver(true);$('voile').classList.remove('on');carte()},650)}
 function carte(){const D=ere(S.ere);$('carteNom').textContent=D.nom;$('carteLieu').textContent=D.lieu;$('carteLoi').textContent=D.loi;$('carte').classList.add('on');setTimeout(()=>$('carte').classList.remove('on'),3400)}
 
 /* ---------- OUVRIERS, MARCHÉ, CLIENTS ---------- */
+// priorité au joueur : là où il se sert, les ouvriers lui laissent la place, sauf s'il a le sac plein
+const aToi=(q,r=3.4)=>J.ko<=0&&J.sac.length<capSac()&&hypot(q.x-J.x,q.z-J.z)<r;
 // ce que les porteurs laissent sur la palette : de quoi finir la commande et la demande en cours
 function garde(t){const e=E();let n=0;for(const q of e.cmd?.l||[])if(q.t==t)n+=q.n-q.f;const r=e.req;if(r?.k=='apporte'&&r.t==t)n+=r.n-r.f;if(!n)return 0;for(const q of J.sac)if(q==t)n--;return borne(n,0,floor(capStock()*.6))}
 function ouvrier(o,dt){const M=monde,m=M.mach[o.i],v=vitOuv(),cap=capOuv(),CP=capPorteur();o.m=0;if(M.evt?.k=='greve'&&M.evt.qui==o.k){o.f=0;return}o.t-=dt;
   if(o.r=='bu'){
-    if(o.st=='aller'){if(!o.c||o.c.v<=0){if(o.c)o.c.res=null;const r=[0,1,-1,2][o.i];let bd=1e9;o.c=null;for(const n of M.noeuds)if(n.r==r&&!n.j&&n.v>0&&(!n.res||n.res==o)){const d=hypot(n.x-o.x,n.z-o.z);if(d<bd){bd=d;o.c=n}}if(o.c)o.c.res=o;else{o.f=0;if(o.b)o.st='livrer';return}}
+    if(o.st=='aller'){if(!o.c||o.c.v<=0||aToi(o.c)){if(o.c)o.c.res=null;const r=[0,1,-1,2][o.i];let bd=1e9;o.c=null;for(const n of M.noeuds)if(n.r==r&&n.v>0&&!aToi(n)&&(!n.res||n.res==o)){const d=hypot(n.x-o.x,n.z-o.z);if(d<bd){bd=d;o.c=n}}if(o.c)o.c.res=o;else{o.f=0;if(o.b)o.st='livrer';return}}
       if(aller(o,o.c.x,o.c.z,v,dt,1.25)){tourne(o,atan2(o.c.x-o.x,o.c.z-o.z),dt*10);o.f=1;if(o.t<=0&&o.c.s>.6){o.t=.8/(1+.08*re('chef'));coup(o.c);o.b=min(cap,o.b+rendement()*(M.filon>0?2:1));if(o.b>=cap){if(o.c)o.c.res=null;o.c=null;o.st='livrer';o.f=0}}}else o.f=0}
     else{o.f=0;const s=m.ent[0];if(aller(o,s.x,s.z,v,dt,1.3)){tourne(o,atan2(s.x-o.x,s.z-o.z),dt*10);if(o.t<=0&&o.b>0&&m.n<capStock()){o.t=.07;o.b--;m.n++;voler('o'+o.ty,o.x,.9,o.z,{x:s.x,z:s.z,y:.4+min(m.n,32)*.05})}if(!o.b)o.st='aller'}}}
   else{
-    if(o.st=='aller'){const s=m.sor;if(avancer(o,s.x,s.z,v,dt,1.35)){tourne(o,atan2(s.x-o.x,s.z-o.z),dt*10);if(o.t<=0&&m.s-garde(o.ty)>=1&&o.b<CP){o.t=.08;m.s--;o.b++;o.w=0;voler('o'+o.ty,s.x,.6,s.z,o)}o.w=(o.w||0)+dt;if(o.b>=CP||o.b>0&&o.w>.8){o.st='livrer';o.d=destination(o)}}}
+    if(o.st=='aller'){const s=m.sor;if(avancer(o,s.x,s.z,v,dt,1.35)){tourne(o,atan2(s.x-o.x,s.z-o.z),dt*10);if(o.t<=0&&m.s-garde(o.ty)>=1&&o.b<CP&&!aToi(m.sor,2.6)){o.t=.08;m.s--;o.b++;o.w=0;voler('o'+o.ty,s.x,.6,s.z,o)}o.w=(o.w||0)+dt;if(o.b>=CP||o.b>0&&o.w>.8){o.st='livrer';o.d=destination(o)}}}
     else{const d=o.d;if(avancer(o,d.x,d.z,v,dt,d.k=='ent'?1.35:1.1)){if(o.t<=0&&o.b>0){o.t=.08;if(d.k=='mk'){if(somme(d.mk.s)<capMk()){d.mk.s[o.ty]++;o.b--;contrat('vend',1);voler('o'+o.ty,o.x,.9,o.z,{x:d.mk.x,z:d.mk.z,y:1})}}
           else if(d.k=='ent'){const c=d.j?'n2':'n';if(d.m[c]<capStock()){d.m[c]++;o.b--;voler('o'+o.ty,o.x,.9,o.z,{x:d.x,z:d.z,y:.4+min(d.m[c],32)*.05})}else o.d=destination(o)}
           else if(d.k=='quai'){const m=STA();if(m.s<meca().cap){m.s++;m.v+=valeur0(o.ty)/ech();if(o.ty==7)m.b++;o.b--}else o.d=destination(o)}
@@ -90,11 +92,11 @@ function destination(o){const M=monde,e=E();o.n=(o.n||0)+1;
   for(const m of[M.mach[2],M.mach[4]])if(m.ouv)for(const s of m.ent)if(s.ty==o.ty&&m[s.j?'n2':'n']<capStock()*.7)return s;
   if(loi(2)&&M.quai&&o.n%5&&STA().s<meca().cap)return M.quai;
   let b=null,bd=1e9;for(const k of M.marches)if(k.ouv){const d=hypot(k.x-o.x,k.z-o.z)+(somme(k.s)>=capMk()?60:0);if(d<bd){bd=d;b=k}}return b.dep}
-function marche(mk,dt){const M=monde;mk.t=bloque()?0:mk.t+dt*debitMarche();let g=0;while(mk.t>=1&&g++<8){mk.t--;let b=-1,bv=-1;for(let t=0;t<8;t++)if(mk.s[t]>=1){const v=valeur(t);if(v>bv){bv=v;b=t}}if(b<0){mk.t=min(mk.t,1);break}mk.s[b]--;M.vendu=M.vendu||{};M.vendu[b]=(M.vendu[b]||0)+1;venteLoi();
-    if(lv('caisse')){gagne(bv,1);mk.txt+=bv;if(mk.cl%2==0)voler('piece',mk.x-1*M.mir,1.2,mk.z+.4,{x:mk.pie.x+.4,z:mk.pie.z,y:1})}else{mk.c+=bv;M.rev+=bv;voler('piece',mk.x,1.2,mk.z,{x:mk.pie.x,z:mk.pie.z,y:.4})}
+function marche(mk,dt){const M=monde;mk.t=bloque()?0:mk.t+dt*debitMarche()*(loi(1)?3.2:1);let g=0;while(mk.t>=1&&g++<8){mk.t--;let b=-1,bv=-1;for(let t=0;t<8;t++)if(mk.s[t]>=1){const v=valeur(t)*veutCara(t);if(v>bv){bv=v;b=t}}if(b<0){mk.t=min(mk.t,1);break}mk.s[b]--;if(M.cara){M.cara.n++;M.cara.g+=bv}M.vendu=M.vendu||{};M.vendu[b]=(M.vendu[b]||0)+1;venteLoi();
+    if(lv('caisse')){const g=dime(bv);gagne(g,1);mk.txt+=g;if(mk.cl%2==0)voler('piece',mk.x-1*M.mir,1.2,mk.z+.4,{x:mk.pie.x+.4,z:mk.pie.z,y:1})}else{mk.c+=dime(bv);M.rev+=bv;voler('piece',mk.x,1.2,mk.z,{x:mk.pie.x,z:mk.pie.z,y:.4})}
     mk.cl++;mk.lv=(mk.lv||0)+1;if(mk.lv>=3&&(mk.der||0)<M.temps-.55){const c=M.clients.find(c=>c.mk==mk&&c.st==1&&c.o==0);if(c){c.st=lv('caisse')?2:3;c.ty=b;c.w=0;mk.lv=0;mk.der=M.temps}}}
   if(mk.t>1)mk.t=1;mk.txtT-=dt;if(mk.txt>0&&mk.txtT<=0){texte('+'+fmt(mk.txt),mk.pie.x,2.5,mk.pie.z-.6,'or');mk.txt=0;mk.txtT=1.1}
-  const L=M.clients.filter(c=>c.mk==mk&&c.st<2);mk.cT=(mk.cT||0)-dt;if(L.length<4&&mk.cT<=0&&M.etat=='paix'){mk.cT=.9;const w=mk.k?M.portillon:null;if(!mk.k||w)M.clients.push({mk,st:0,o:L.length,x:w?w[0]:(random()-.5)*2,z:w?w[1]+.6:-29-random()*2,s:0,ry:0,ph:random()*6,k:floor(random()*4)})}
+  const L=M.clients.filter(c=>c.mk==mk&&c.st<2);mk.cT=(mk.cT||0)-dt;if(!loi(1)&&L.length<4&&mk.cT<=0&&M.etat=='paix'){mk.cT=.9;const w=mk.k?M.portillon:null;if(!mk.k||w)M.clients.push({mk,st:0,o:L.length,x:w?w[0]:(random()-.5)*2,z:w?w[1]+.6:-29-random()*2,s:0,ry:0,ph:random()*6,k:floor(random()*4)})}
   L.sort((a,b)=>a.o-b.o).forEach((c,i)=>c.o=i)}
 function majClients(dt){const M=monde,m=M.mir,A=[];for(let i=M.clients.length;i--;){const c=M.clients[i],k=c.mk;c.m=0;c.s=min(1,c.s+dt*2.5);
     if(M.etat=='vague'&&c.z<NORD+1){c.s-=dt*5;if(c.s<=0){M.clients.splice(i,1);continue}}

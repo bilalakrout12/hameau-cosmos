@@ -1,7 +1,7 @@
 'use strict';
-/* ---------- MONDES À CHAPITRES (à partir du troisième), RÉSERVE, RESSOURCES DU JOUEUR ----------
+/* ---------- MONDES À CHAPITRES (à partir du deuxième), RÉSERVE ----------
    Chaque monde a sa loi économique et cinq chapitres. e.mon : chapitres finis ; e.but : avancement des deux buts en cours */
-const CHW=()=>S.ere>=2,loi=i=>CHW()&&mecaId()==i,vir=v=>v.toFixed(1).replace('.',',');
+const CHW=()=>S.ere>=1,loi=i=>CHW()&&mecaId()==i,vir=v=>v.toFixed(1).replace('.',',');
 const nE=()=>10+min(S.ere,20); // chefs-d'œuvre à livrer au dernier chapitre
 // but : [clé, nombre, nom court, phrase]
 const F=['E',nE,'Au projet','Livre au grand projet le chef-d’œuvre de ce monde.'],C=(n)=>['cmd',n,'Commandes',n>1?`Livre ${n} commandes.`:'Livre une commande.'];
@@ -27,9 +27,9 @@ const CHAP={
     ['Chercheur d’étoiles',[['coeur',18,'Cœurs','Ramasse dix-huit cœurs de météorite.']]],
     ['La Station',[['coeur',15,'Cœurs','Ramasse encore quinze cœurs.'],F]]],
  6:[['Premières fuites',[['fuite',3,'Fuites','Bouche trois fuites d’air : reste dessus une seconde.']]],
-    ['Respirer enfin',[['oxy',100,'Bon air','Garde la réserve au-dessus de la moitié pendant 100 secondes en tout.']]],
+    ['Respirer enfin',[['oxy',100,'Bon air','Réservoir d’oxygène : garde-le plus qu’à moitié plein pendant 100 secondes en tout.']]],
     ['La base craque',[['fuite',7,'Fuites','Bouche sept fuites.'],C(1)]],
-    ['La nuit des Sélénites',[['vag',2,'Vagues','Repousse deux vagues.'],['oxy',150,'Bon air','Tiens 150 secondes avec une réserve plus qu’à moitié pleine.']]],
+    ['La nuit des Sélénites',[['vag',2,'Vagues','Repousse deux vagues.'],['oxy',150,'Bon air','Réservoir d’oxygène : garde-le plus qu’à moitié plein pendant 150 secondes en tout.']]],
     ['L’ascenseur lunaire',[['fuite',7,'Fuites','Bouche encore sept fuites.'],F]]],
  7:[['Première pousse',[['plante',4,'Arbres','Plante quatre arbres devant la porte.']]],
     ['Un bosquet sur Mars',[['plante',7,'Arbres','Plante sept arbres de plus.']]],
@@ -56,22 +56,49 @@ const cherche=k=>CHW()&&E().mon<5&&[0,1].some(j=>bute(j)?.[0]==k);
 function compteur(k,n=1,abs0){if(!CHW()||E().mon>=5)return;const e=E();[0,1].forEach(j=>{const b=bute(j);if(b?.[0]==k)e.but[j]=min(nB(b),abs0?max(e.but[j],n):(e.but[j]||0)+n)})}
 const veut=t=>{const e=E();if(e.mon>=5)return 0;if(!CHW())return t==4?bes(0)-e.mc:t==7?bes(1)-e.me:0;if(t!=7)return 0;const j=[0,1].find(j=>bute(j)?.[0]=='E');return j==null?0:nE()-e.but[j]};
 const butCourt=()=>{const j=bute(0)?0:1,b=chap()[1][j]||chap()[1][0];return{l:b[2],f:floor(E().but[j]||0),n:nB(b)}};
+// un défi qui passe par la station : on dit quoi prendre, où, puis où le poser
+function etapeSta(k){const M=monde,m=STA(),c=meca(),o=ere(S.ere).o,ox=k=='oxy';if(!ouverte(3)||!c.acc||m.t>0||m.p||M.me.dec)return null;
+  const but=ox?31:c.cap;if(ox&&M.me.f?.length&&J.sac.length<capSac())return{t:'Bouche la fuite d’air : reste dessus une seconde',f:floor(m.s),n:c.cap,p:M.me.f[0]};
+  if(m.s>=but&&!(ox&&m.s<45&&J.sac.some(t=>c.acc().includes(t))))return null;
+  const A=c.acc(),a=J.sac.filter(t=>A.includes(t)),f=floor(m.s),n=ox?31:c.cap,q={f:min(f,n),n};
+  let p=null,ty=-1,bd=1e9;for(const w of M.mach)if(w.ouv&&w.s>=1&&A.includes(MACH[w.i].s)){const d=hypot(w.sor.x-J.x,w.sor.z-J.z);if(d<bd){bd=d;p=w.sor;ty=MACH[w.i].s}}
+  if(!p)for(const w of M.noeuds){const t=[0,2,5][w.r];if(w.v>0&&A.includes(t)){const d=hypot(w.x-J.x,w.z-J.z)-(ox&&t==5?25:0);if(d<bd){bd=d;p=w;ty=t}}}
+  const encore=a.length<Math.ceil((c.cap-m.s)/(c.poids?c.poids(a[0]):1))&&J.sac.length<capSac()&&p&&bd<4+(ox&&p.r==2?-25:0);
+  if(a.length&&!encore)return{...q,t:ox?`Pose ton chargement dans le réservoir d’oxygène`:`Pose ton chargement ici : ${c.n}`,p:M.sta};
+  if(J.sac.length>=capSac())return{...q,t:'Ton sac est plein d’autre chose : vide-le, puis suis la flèche',p:null};
+  return p?{...q,p,t:ox?`Récolte toi-même : ${o[ty][0]}, pour remplir le réservoir d’oxygène`:`Prends : ${o[ty][0]}, pour ${c.n.toLowerCase()}`}:null}
 function butChap(){const M=monde,e=E();for(const j of[0,1]){const b=bute(j);if(!b||b[0]=='E'&&!M.projet)continue;const k=b[0],pr=(L)=>L?.length?L.reduce((a,q)=>hypot(q.x-J.x,q.z-J.z)<hypot(a.x-J.x,a.z-J.z)?q:a):null;
     const p=k=='E'?J.sac.includes(7)?M.projet:M.mach[4].sor:k=='cmd'?M.aire:k=='fuite'?pr(M.me.f):k=='plante'?pr(M.plV):k=='coeur'?pr(M.pep)||M.sta:/^(boss|vag|haut|krach|rush|ecrase)$/.test(k)?null:M.sta;
+    if(p===M.sta&&!/^(coeur|sauf)$/.test(k)){const q=etapeSta(k);if(q)return q}
     return{t:b[3],f:floor(e.but[j]||0),n:nB(b),p}}return null}
 const primeChap=()=>rente()*60*(loi(4)&&E().riv<DUEL?2:1),DUEL=300;
 function annoncer(){const e=E(),[t,B]=chap();dialogue(`Chapitre ${e.mon+1} : ${t}`,nb(B.map((b,j)=>b[3]+(e.but[j]?` (${floor(e.but[j])}/${nB(b)})`:'')).join(' ')+` Récompense : ${fmt(primeChap())} pièces et un décret.`),'Compris')}
 function finChap(){const e=E(),M=monde,g=primeChap(),dbl=loi(4)&&e.riv<DUEL;e.mon++;e.but=[0,0];e.riv=0;e.da++;recolter(g,4);confettis(J.x,J.z,60);son('ere');toast(e.mon>=5?ere(S.ere).zones[8]+' : terminé !':`Chapitre ${e.mon} terminé${dbl?' avant l’autre nation : prime doublée':''} !`);if(e.mon>=5)e.fini=1;else M.ann=1;refaire('mon');sauver(true);hud(true)}
 /* ---------- LOIS ---------- */
-const loiVente=()=>loi(2)?.5:loi(3)?cours():1,bloque=()=>loi(3)&&STA().a==1,enStock=()=>monde.marches.reduce((s,k)=>s+(k.ouv?somme(k.s):0),0);
+// Bourg : la dîme remplit le coffre, une expédition réussie le rend doublé
+const DIME=.25;function dime(v){if(!loi(1))return v;E().cof=(E().cof||0)+v*DIME;return v*(1-DIME)}
+function rendreCoffre(){const e=E();if(!loi(1)||!(e.cof>0))return;const g=e.cof*2;e.cof=0;monde.rev+=g*.5;recolter(g,0);toast(`Le seigneur rend la dîme, doublée : +${fmt(g)} pièces`)}
+const loiVente=()=>loi(2)?.5:loi(3)?cours():1,bloque=()=>loi(3)&&STA().a==1||loi(1)&&monde.cara?.st!=1,enStock=()=>monde.marches.reduce((s,k)=>s+(k.ouv?somme(k.s):0),0);
 function venteLoi(){const k=monde.me;if(loi(3)){if(cours()>=2)compteur('haut');if(k.kr>0&&k.kr<20)k.vd=1}else if(loi(9)&&STA().t>0)compteur('rush')}
+/* Bourg : pas de clients à pied. Une caravane passe, vide l'étal, et paie double la marchandise qu'elle cherche */
+const veutCara=t=>loi(1)&&monde.cara?.ty==t?2:1;
+function majCara(dt){const M=monde,mk=M.marches[0];if(!loi(1)||!mk.ouv)return;let c=M.cara;
+  if(!c){const L=M.mach.filter(m=>m.ouv).map(m=>MACH[m.i].s);c=M.cara={st:0,at:M.temps<5?9:20+random()*6,ty:L[floor(random()*L.length)],x:0,z:-29,ry:0,ph:0,s:0,n:0,g:0}}
+  const cote=mk.x+1*M.mir,bas=mk.z+2.3;
+  if(M.etat=='vague'){if(c.st<2&&c.z<NORD+1){c.s=max(0,c.s-dt*3);c.x=0;c.z=-29;c.at=max(c.at,6)}else if(c.st==0&&c.at<=0)c.st=1;if(c.st==0)return}
+  if(c.st==0){c.at-=dt;if(c.at>0)return;c.s=min(1,c.s+dt*2);if(aller(c,cote,bas,3.6,dt,.5)){c.st=1;c.t=15;c.n=0;c.g=0;son('porte')}}
+  else if(c.st==1){c.t-=dt;tourne(c,-PI/2*M.mir,dt*5);if(c.t<=0||c.t<12&&somme(mk.s)<1){c.st=2;if(c.n>0)toast(nb(`La caravane repart avec ${c.n} marchandises : +${fmt(c.g)}`))}}
+  else{c.s=c.z<-24?c.s-dt*3:1;if(aller(c,.6,-29,3.8,dt,.8)||c.s<=0||M.etat=='vague'&&c.z<-6)M.cara=null}}
+function dessinerCara(){const M=monde,c=M.cara,mk=M.marches[0];if(!loi(1)||!c||!mk.ouv){if(bulles.cara)bulles.cara.visible=false;return}
+  if(c.s>0&&c.z>-28.9){const n=sin(c.ry),k=cos(c.ry);I.cara.push(c.x,c.m?abs(sin(c.ph))*.05:0,c.z,c.ry,c.s);gens({x:c.x+k*1.05+n*.9,z:c.z-n*1.05+k*.9,ry:c.ry,ph:c.ph,m:c.st!=1},'marc','b_c',.95*c.s);c.m=0}
+  const v=c.st<2,s=c.st==1?'×2':c.at>0?Math.ceil(c.at)+' s':'Arrive';if(v)bulleTexte('cara',c.ty+s,{img:c.ty,s,...(c.st==1?{c:'#ffe08a',b:'#6b4310'}:{})},mk.x,4.3,mk.z,1.1);else bulles.cara&&(bulles.cara.visible=false)}
 // krach : seulement pendant son chapitre, annoncé dix secondes avant
 function krach(dt,m){const k=monde.me;if(k.kr>0){k.kr-=dt;if(k.kr<=0){k.kt=55;if(!k.vd){compteur('krach');toast('Krach évité ! Le cours remonte.')}else toast('Tu as vendu pendant le krach. Ferme tes ventes à temps.',1)}return}
   if(!cherche('krach'))return;const a=k.kt=k.kt??35;k.kt-=dt;if(a>10&&k.kt<=10){toast('Krach dans 10 secondes : ferme tes ventes !',1);son('alerte')}if(k.kt<=0){k.kr=22;k.vd=0;son('perte')}}
 // fuites d'air sur la Lune
 function fuites(dt,m){const M=monde,k=M.me,L=k.f=k.f||[];if(!CHW()){m.s=max(0,m.s-dt*.13);return}
-  m.s=max(0,m.s-dt*.13*(1+2*L.length));if(m.s>30)compteur('oxy',dt);k.ft=(k.ft??18)-dt;
-  if(k.ft<=0&&L.length<3){k.ft=(cherche('fuite')?20:42)+random()*12;const o=[0,1,2,3,4,5,6,7,8].filter(ouverte),[x,z]=abordable(...loc(o[floor(random()*o.length)],(random()-.5)*17,(random()-.5)*13+1)),i=idx(x,z),q=i>=0&&!NAV.b[i]?[x,z]:caseProche(x,z);if(q&&L.every(f=>hypot(f.x-q[0],f.z-q[1])>4)){L.push({x:q[0],z:q[1],r:0});toast('Une fuite d’air s’est ouverte',2);son('alerte')}}
+  const ox=cherche('oxy');if(ox&&L.length>1)L.length=1;m.s=max(0,m.s-dt*(ox?.1:.13)*(1+(ox?1:2)*L.length));if(m.s>30)compteur('oxy',dt);k.ft=(k.ft??18)-dt;
+  if(k.ft<=0&&L.length<(ox?1:3)){k.ft=(cherche('fuite')?20:42)+random()*12;const o=[0,1,2,3,4,5,6,7,8].filter(ouverte),[x,z]=abordable(...loc(o[floor(random()*o.length)],(random()-.5)*17,(random()-.5)*13+1)),i=idx(x,z),q=i>=0&&!NAV.b[i]?[x,z]:caseProche(x,z);if(q&&L.every(f=>hypot(f.x-q[0],f.z-q[1])>4)){L.push({x:q[0],z:q[1],r:0});toast('Une fuite d’air s’est ouverte',2);son('alerte')}}
   for(let i=L.length;i--;){const f=L[i];if(random()<dt*14)fumee(f.x,.2,f.z,1.1);if(hypot(f.x-J.x,f.z-J.z)<1.5&&J.ko<=0){f.r+=dt;if(f.r>1){L.splice(i,1);recolter(rente()*8,0);compteur('fuite');for(let j=0;j<8;j++)poussiere(f.x,f.z)}}else f.r=max(0,f.r-dt)}}
 // décollage : trois allumages au bon moment
 const ALL=22;function allumage(m){const k=monde.me,d=k.dec;return{n:`Allumage ${d.k+1} sur 3`,ok:monde.temps-d.t>.35,f(){const p=abs(sin(monde.temps*(2.3+d.k*.5)));d.c+=p<.17?ALL/100:p<.5?.08:-.05;d.t=monde.temps;texte(p<.17?'Parfait !':p<.5?'Correct':'Raté',monde.sta.x,4.5,monde.sta.z,p<.17?'vert':p<.5?'or':'rouge');son(p<.5?'gagne':'perte');if(++d.k<3)return;
@@ -79,7 +106,6 @@ const ALL=22;function allumage(m){const k=monde.me,d=k.dec;return{n:`Allumage ${
   if(ok){recolter(rente()*(10+n*.7)*q.g*(1+min(m.a,6)*.15),q.g);m.a++;compteur(['sat','sonde','habite'][MISS.indexOf(q)]);compteur('serie',m.a,1);toast(q.n+' : mission réussie !')}else{m.a=0;if(cherche('serie'))[0,1].forEach(j=>{if(bute(j)?.[0]=='serie')E().but[j]=0});toast('La fusée a explosé. La série repart de zéro.',1)}}}}
 /* ---------- MARS : ce qu'on plante reste ---------- */
 function initChap(){const M=monde,e=E(),D=ere(S.ere),R=(k,L,n,o)=>I[k]=new Inst(scene,fusion(L),n,o);M.plV=[];M.plP=null;M.resT=0;M.ann=0;
-  R('rond',[lum(P(tor(.78,.05,24),0x8fe3ff,0,0,0,PI/2))],14,false);
   if(loi(3)){const m=STA();if(m.v>0){S.or+=m.v*ech();m.v=m.s=0}}
   if(!loi(7))return;R('herbe',[P(cy(2.5,2.5,.02,26),0x6fae4a),P(cy(1.7,1.7,.03,22),0x86c457)],PLN+4,false);R('trou',[lum(P(tor(1.05,.07,26),0x8dff9a,0,.06,0,PI/2)),P(cy(.8,.8,.04,18),0x5b2f1e,0,.04,0)],4,false);
   R('arbM',[P(cy(.11,.16,.9,8),0x7a4c2a,0,.45,0),P(ico(.62),0x3f9e4c,0,1.3,0),P(ico(.46),0x58b85c,.38,1.05,.1),P(ico(.42),0x4cab54,-.34,1.12,-.12)],PLN+4);

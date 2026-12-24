@@ -50,15 +50,21 @@ $('oEvt').onclick=()=>{S.evt=(S.evt+1)%3;if(monde){monde.evtT=delaiEvt();if(S.ev
 $('oSon').onclick=()=>{S.son^=1;majOpt();son('achat')};$('oOmb').onclick=()=>{S.ombre^=1;qualite(0);majOpt()};$('oEff').onclick=()=>{S.eff^=1;qualite(0);majOpt()};
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))),decode=t=>JSON.parse(decodeURIComponent(escape(atob(t.trim()))));
 $('oExp').onclick=()=>{noterStocks();const t=enc(S);$('code').value=t;navigator.clipboard?.writeText(t).then(()=>toast('Code copié'),()=>{$('code').select();toast('Sélectionne et copie le code')})};
+/* Commencer directement dans un monde : lien ?monde=2, code MONDE2, ou menu Coup de pouce */
+function partieMonde(n){const s=neuf(S.gen+1);s.son=S.son;s.ombre=S.ombre;s.eff=S.eff;s.joue=600;s.ere=n-1;for(let k=0;k<n-1;k++){const e=s.eres[k]=neuveEre();e.z=e.z.map(()=>1);e.fini=1;e.mon=5;e.vu=1;e.vague=10;e.inc=3*ech(k+1);for(const q of['m0','m1','m2','m3','m4','marche','mur','to0','to1'])e.p[q]=7;for(const q of['bu0','bu1','bu3','po0','po1','po2','po3','po4'])e.p[q]=3;e.p.caisse=1}
+  s.eres[n-1]=installer(neuveEre(),n-1);for(const r of RECH)s.rech[r.id]=min(r.f,floor((r.m+r.p*(n-1))*.55));s.or=150*ech(n-1);s.bi=Math.ceil(15*pow(1.35,n-1));s.stats.vag=8;return s}
+function allerMonde(n,direct){n=borne(n,1,10);const go=()=>{try{noterStocks();localStorage.setItem(CLE+'-avant',JSON.stringify(S))}catch(e){}S=n>1?partieMonde(n):neuf(S.gen+1);lancerMonde();majOpt();fermer();sauver(true);carte()};if(direct)go();else dialogue(`Commencer au monde ${n} ?`,`${ere(n-1).nom} : tu arrives avec une équipe, des recherches et de l’argent. Ça remplace ta partie en cours.`,'Commencer',go,'Annuler')}
+function choisirMonde(){choisir('Choisir un monde','Pour découvrir ou faire tester un monde sans refaire les précédents.',[...ERES.slice(1).map((D,k)=>({i:'fusee',n:`${k+2}. ${D.nom}`,d:D.lieu+'.',f:()=>allerMonde(k+2)})),{i:'main',n:'Non merci',d:'Garder ma partie.',f(){}}])}
 const CODES={COFFRE:['Gros coffre',1e8,'De quoi bien avancer.'],TRESOR:['Trésor',2e11,'Tout au niveau maximum dans ton ère.'],FORTUNE:['Fortune',1e13,'Tout au maximum, plus le grand projet.'],INFINI:['Argent infini',1e18,'Tu ne compteras plus.'],BILLETS:['100 M de billets',1e8,'Toutes les recherches disponibles.',1]};
 function tricher(n,b){document.activeElement?.blur();fermer();if(b)S.bi+=n;else S.or+=n;sauver(true);hud(true);toast('+'+fmt(n)+(b?' billets':' pièces'));son('gagne')}
 // toucher la ligne « Version » : les mêmes cadeaux, sans clavier
-$('version').onclick=()=>{choisir('Coup de pouce','Les coffres suivent les prix de ton ère. Attention, ça raccourcit beaucoup le jeu.',[{i:'piece',n:'100 M de pièces',d:'Le montant exact, quelle que soit l’ère.',f:()=>tricher(1e8)},...Object.entries(CODES).map(([k,[n,m,d,b]])=>({i:b?'billet':'piece',n,d:`${b?fmt(m)+' billets':fmt(min(1e290,m*ech()))+' pièces'}. ${d} Code : ${k}`,f:()=>tricher(b?m:min(1e290,m*ech()),b)})),{i:'main',n:'Non merci',d:'Je joue normalement.',f(){}}]);fermer()};
+$('version').onclick=()=>{choisir('Coup de pouce','Les coffres suivent les prix de ton ère. Attention, ça raccourcit beaucoup le jeu.',[{i:'fusee',n:'Choisir un monde',d:'Commencer directement au monde 2, 3, 4…',f:choisirMonde},{i:'piece',n:'100 M de pièces',d:'Le montant exact, quelle que soit l’ère.',f:()=>tricher(1e8)},...Object.entries(CODES).map(([k,[n,m,d,b]])=>({i:b?'billet':'piece',n,d:`${b?fmt(m)+' billets':fmt(min(1e290,m*ech()))+' pièces'}. ${d} Code : ${k}`,f:()=>tricher(b?m:min(1e290,m*ech()),b)})),{i:'main',n:'Non merci',d:'Je joue normalement.',f(){}}]);fermer()};
 // clavier ouvert : la case remonte au-dessus, et la touche Entrée valide
 $('code').onfocus=()=>{const o=$('opt');o.style.paddingBottom='55vh';setTimeout(()=>$('code').scrollIntoView({block:'center'}),350)};
 $('code').onblur=()=>setTimeout(()=>{$('opt').style.paddingBottom=''},300);
 $('code').onkeydown=ev=>{if(ev.key=='Enter'){ev.preventDefault();$('oImp').click()}};
 $('oImp').onclick=()=>{// code de triche : « 100M » donne des pièces, « 100M billets » des billets
+  const mo=$('code').value.trim().match(/^monde\s*(\d{1,2})$/i);if(mo){$('code').value='';document.activeElement?.blur();fermer();allerMonde(+mo[1]);return}
   const mot=CODES[$('code').value.trim().toUpperCase().normalize('NFD').replace(/[^A-Z]/g,'')];if(mot&&$('code').value.length<20){$('code').value='';tricher(mot[3]?mot[1]:min(1e290,mot[1]*ech()),mot[3]);return}
   const tr=$('code').value.toLowerCase().replace(/[\s\u00a0\u202f.,'’"]/g,'').match(/^\+?(\d{1,15})(k|md|milliards?|m|millions?)?(?:de)?(pi[eè]ces?|cr[eé]dits?|billets?)?$/);
   if(tr){const u=tr[2]||'';$('code').value='';tricher(tr[1]*(u=='k'?1e3:u=='md'||u.startsWith('milliard')?1e9:u?1e6:1),/^b/.test(tr[3]||''));return}
@@ -84,18 +90,19 @@ function mesurer(brut){if(brut>.25||!enJeu)return;Q.s+=brut;if(++Q.k<100)return;
   if(Q.av&&m>Q.av*.9&&Q.av>.031&&Q.av<.036){const n=Q.n-1;qualite(n);Q.fige=1;return}if(Q.fige||m<.0225||Q.n>=5){Q.av=0;return}qualite(Q.n+1);Q.av=m}
 
 /* ---------- BOUCLE ---------- */
-let av=0,sv=0;
-function boucle(t){if(window.__arret)return;requestAnimationFrame(boucle);const b=(t-av)/1000||0;av=t;const dt=min(.05,b);
+let av=0,sv=0,lienMonde=0;
+function boucle(t){if(window.__arret)return;requestAnimationFrame(boucle);const b=(t-av)/1000||0;av=t;if(enVoyage)return;const dt=min(.05,b);
   if(!feuille&&!$('dlg').classList.contains('on')&&!$('choix').classList.contains('on')&&enJeu)etape(dt);else monde.temps+=dt;
   dessiner(dt);monde.hudT=(monde.hudT||0)-dt;if(monde.hudT<=0){monde.hudT=.12;hud()}
   if(enJeu&&(sv+=dt)>8){sv=0;sauver()}mesurer(b)}
-$('jouer').onclick=()=>{try{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume()}catch(e){}$('intro').classList.add('fini');enJeu=true;setTimeout(()=>$('intro').hidden=true,500);if(S.joue<5)carte();absence()};
+$('jouer').onclick=()=>{try{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume()}catch(e){}$('intro').classList.add('fini');enJeu=true;if(/monde=/.test(location.href))try{history.replaceState(null,'',location.pathname)}catch(e){}setTimeout(()=>$('intro').hidden=true,500);if(S.joue<5)carte();absence();if(lienMonde)allerMonde(lienMonde)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)sauver(true);else{ac?.resume?.();av=performance.now();Q.s=Q.k=0}});addEventListener('pagehide',()=>sauver(true));
 (async()=>{try{const c=window.claude;if(!c?.use)return;const[db,user]=await Promise.all([c.use('db'),c.use('user')]);if(!db||!user)return;const id=await user.id();if(!id)return;
   const d=db.doc('data/users/'+id+'/partie');const s=await d.get();if(s.metadata?.fromCache&&!s.exists)return;cloud=d;
   if(s.exists){const p=propre(JSON.parse(s.data().j));if(p&&mieux(p,S)){S=p;if(monde){lancerMonde();majOpt();absence()}}}cloudPret=true;$('etatSave').textContent='Sauvegarde automatique, sur cet appareil et sur ton compte.'}catch(e){}})();
 function demarrer(d){if(d&&d.s){const p=propre(d.s);if(p&&mieux(p,S))S=p}
-  const go=()=>{taille();lancerMonde();majOpt();panneauMode();if(S.joue>5)$('jouer').textContent='Continuer';$('jouer').disabled=false;requestAnimationFrame(boucle)};
+  const lien=+(location.search+location.hash).match(/monde=(\d{1,2})/)?.[1]||0,deja=S.joue>=30;if(lien){if(!deja)S=partieMonde(borne(lien,2,10))}
+  const go=()=>{taille();lancerMonde();majOpt();panneauMode();if(lien&&deja)lienMonde=lien;$('jouer').textContent=lien&&!deja?'Jouer':S.joue>5?'Continuer':'Jouer';$('jouer').disabled=false;requestAnimationFrame(boucle)};
   // les textures ont besoin de la police : on l'attend un instant, sans bloquer
   Promise.race([document.fonts?.load('20px "Lilita One"')??Promise.resolve(),new Promise(r=>setTimeout(r,1500))]).then(go,go)}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>{noterStocks();return{s:S}});
