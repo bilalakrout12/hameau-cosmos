@@ -32,7 +32,7 @@ function aller(o,tx,tz,v,dt,prec=1.2){const dx=tx-o.x,dz=tz-o.z,d=hypot(dx,dz);i
     else{const D=champ(tx,tz);let k=idx(o.x,o.z);if(D&&k>=0){const nx=NAV.nx;let bi=k,X=null;
         for(let s=0;s<14;s++){let m=D[bi],n=-1;const i=bi%nx,j=(bi-i)/nx;for(let u=-1;u<2;u++)for(let w=-1;w<2;w++){const a=i+u,g=j+w;if(a<0||g<0||a>=nx||g>=NAV.nz)continue;const q=g*nx+a;if(D[q]<m){if(u&&w&&(NAV.b[bi+u]||NAV.b[bi+w*nx])&&!NAV.b[bi])continue;m=D[q];n=q}}if(n<0)break;bi=n;const x=NAV.x0+(n%nx+.5)*NAV.c,z=NAV.z0+(floor(n/nx)+.5)*NAV.c;if(s<2||vueLibre(o.x,o.z,x,z))X=[x,z];else break}
         if(X){o.ax=X[0];o.az=X[1]}else{o.ax=tx;o.az=tz}}else{o.ax=tx;o.az=tz}}}
-  ax=o.ax;az=o.az;const ex=ax-o.x,ez=az-o.z,l=hypot(ex,ez)||1,k=min(1,v*dt/l);if(l<.25&&(ax!=tx||az!=tz))o.vt=0;o.x+=ex*k;o.z+=ez*k;
+  ax=o.ax;az=o.az;const ex=ax-o.x,ez=az-o.z,l=hypot(ex,ez)||1,k=min(1,v*dt/l,ax==tx&&az==tz?max(.02,(l-prec*.92)/l):1);if(l<.25&&(ax!=tx||az!=tz))o.vt=0;o.x+=ex*k;o.z+=ez*k;
   let a=atan2(ex,ez)-o.ry;a=atan2(sin(a),cos(a));o.ry+=a*min(1,dt*9);o.ph+=dt*v*2.6;o.m=1;
   // coincé : on repart d'une case libre voisine
   o.ct=(o.ct||0)+dt;if(o.ct>1.6){if(hypot(o.x-(o.cx??1e9),o.z-(o.cz??0))<.35){const q=caseProche(o.x,o.z);if(q){o.x=q[0]+(random()-.5)*.3;o.z=q[1]+(random()-.5)*.3}o.vt=0}o.cx=o.x;o.cz=o.z;o.ct=0}

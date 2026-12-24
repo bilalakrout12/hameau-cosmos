@@ -16,7 +16,7 @@ const ERES = [
   noeuds:['minerai','tas','baril'],machines:['Tréfilerie','Verrerie','Ampoulerie','Pneumatique','Usine auto'],zones:['Cuivrière','Sablière','Cité ouvrière','Ampoulerie','Milice','Comptoir','Usine auto','Centrale vapeur','Grande Gare'],
   o:[['cuivre','caillou',0xd07a3e],['câble','rouleau',0xe8894a],['sable','boule',0xecd391],['verre','brique',0xa5e2ea],['ampoule','ampoule',0xffe682,0x8a8f98],['latex','boule',0xf3efe4],['pneu','pneu',0x33353b],['automobile','auto',0xd23c3c,0x2a2d34]]},
  {nom:'La Métropole',lieu:'Des millions d’habitants',loi:'Consommation : +25 % sur tous les prix.',metiers:['Foreur','Chimiste','Extracteur'],mod:{prix:1.25},
-  ciel:0x9fd0f5,sol:0xb9c4cb,terre:0x8f9aa5,sauvage:0x7fae7a,route:0x4a5058,m1:0x3568e0,m2:0xe8edf2,acc:0x2fd7a0,decor:'tour',maison:3,ennemi:'drone',ec:0xd8364f,en:'Drones pirates',
+  ciel:0x9fd0f5,sol:0xb9c4cb,terre:0x8f9aa5,sauvage:0x7fae7a,route:0x4a5058,m1:0x3568e0,m2:0xe8edf2,acc:0x2fd7a0,decor:'tour',maison:3,ennemi:'drone',ec:0xd8364f,en:'Chiens-robots',
   noeuds:['cristal','baril','minerai'],machines:['Fonderie de puces','Plasturgie','Assemblage','Batteries','Robotique'],zones:['Silicium','Pétrochimie','Centre-ville','Assemblage','Sécurité','Lithium','Robotique','Centrale','Tour géante'],
   o:[['silicium','gemme',0x8d9bb5],['puce','puce',0x1f8f63,0xf5d36a],['polymère','boule',0xf27fb0],['coque','brique',0xf4f6f8],['téléphone','telephone',0x22262e,0x5fd0ff],['lithium','gemme',0xd8f06a],['batterie','batterie',0x36c46b,0x2a2d34],['robot','robot',0xf4f6f8,0x3568e0]]},
  {nom:'La Nation spatiale',lieu:'Le cosmodrome',loi:'Mobilisation : les ouvriers marchent 25 % plus vite.',metiers:['Mineur','Pétrolier','Extracteur'],mod:{ouvrier:1.25},

@@ -56,7 +56,7 @@ function lancerMonde(){document.documentElement.style.background=document.body.s
   if(monde){for(const k in monde.geos||{})monde.geos[k].dispose();for(const s of monde.semisV||[])s.jeter();for(const o of monde.decorsM||[])o.removeFromParent()}
   for(const q of POSE.values())jeterObj(q.o);POSE.clear();for(const q of pads.values())jeterDalle(q);pads.clear();for(const k in texD){texD[k].map.dispose();texD[k].dispose();delete texD[k]}
   if(joueur)jeterObj(joueur);joueur=heros(st);scene.add(joueur);
-  const M=monde={mir:S.ere%2?-1:1,st,noeuds:[],mach:[],marches:[],ouv:[],enn:[],proj:[],vol:[],part:[],clients:[],obs:[],obsDyn:[],spots:[],tours:[],semisV:[],decorsM:[],petits:[],mur:0,vagueT:75,etat:'paix',vole:0,rev:0,revT:0,temps:0,porteO:0,mode:null,modeT:40,anim:[],navRev:-1,vieT:6,jour:.12};
+  const M=monde={mir:S.ere%2?-1:1,st,noeuds:[],mach:[],marches:[],ouv:[],enn:[],proj:[],tirE:[],vol:[],part:[],clients:[],obs:[],obsDyn:[],spots:[],tours:[],semisV:[],decorsM:[],petits:[],mur:0,vagueT:75,etat:'paix',vole:0,rev:0,revT:0,temps:0,porteO:0,mode:null,modeT:40,anim:[],navRev:-1,vieT:6,jour:.12};
   NAV.sig='';
   rendu.setRenderTarget(null);photographier(D);
   D.o.forEach((o,i)=>(I['o'+i]=new Inst(scene,geoObjet(o),700,true)).m.castShadow=false);
@@ -68,7 +68,7 @@ function lancerMonde(){document.documentElement.style.background=document.body.s
   [[0xcfc3ae,0x7a4a2c],[0x9fb3bf,0xe9c46a],[0xc7a98c,0x2f2520],[0xb7bfa2,0xa8583a]].forEach(([c,h],i)=>R('c'+i,geoCorps(c,h,{long:i%2,chev:h,peau:[0xf0b78d,0xa86b43,0xd99a6c,0xf5c9a5][i],pant:[0x5b6472,0x6b5648,0x4a5a4a,0x5a4a5f][i]}),12));
   for(const k in METIER)R('b_'+k,geoBras(METIER[k].c,0xf0b78d,k=='so'?0x5b6472:0),14,false);R('b_cais',geoBras(0xd6457a),4,false);R('b_c',geoBras(0xb9ad9a),60,false);
   R('jambe',geoJambe(0x4a4038),150,false);
-  R('enn',geoEnnemi(D.ennemi,D.ec),40);R('vieF',[P(bx(1.12,.2,.05),0x2a1c12)],50,false);R('vieE',[lum(P(bx(1,.12,.08),0xff4a3d))],50,false);R('vieJ',[lum(P(bx(1,.12,.08),0x5fdc5a))],2,false);
+  R('enn',ennemiMonde(D),40);R('vieF',[P(bx(1.12,.2,.05),0x2a1c12)],50,false);R('vieE',[lum(P(bx(1,.12,.08),0xff4a3d))],50,false);R('vieJ',[lum(P(bx(1,.12,.08),0x5fdc5a))],2,false);
   R('balle',[lum(P(ico(.13),st>=5?D.acc:0xffd76a))],70,false);R('hache',[P(cy(.03,.035,.6,6),0xa5713f,0,0,0),met(P(rb(.06,.24,.26,.03),0xdfe7ef,0,.22,.1))],20,false);
   R('eclat',[P(rb(.16,.16,.16,.03),D.o[0][2])],90,false);R('sang',[P(ico(.1),teinte(D.ec,.2))],60,false);[0xff5f5f,0xffd84a,0x4fc3ff,0x7be07b].forEach((c,i)=>R('k'+i,[P(rb(.2,.05,.13,.01),c)],40,false));
   R('chev',[P(rb(.5,.05,.16,.02),0x4fa8ff,-.16,0,0,0,-.75),P(rb(.5,.05,.16,.02),0x4fa8ff,.16,0,0,0,.75)],8,false);
@@ -81,7 +81,7 @@ function lancerMonde(){document.documentElement.style.background=document.body.s
   const FEU={vie:vieAmbiante(M,D,PA)};void FEU;
   [0,1,2,3,4].forEach(i=>{const t=e.st[i]||[];M.mach.push({i,n:t[0]||0,n2:t[1]||0,s:t[2]||0,prog:0,act:0,occ:.5,vide:0,plein:0,roue:0})});
   [0,1].forEach(k=>{const a=e.mk[k]||{s:[0,0,0,0,0,0,0,0],c:0};M.marches.push({k,s:a.s.slice(),c:a.c,t:0,cl:0,txt:0,txtT:0})});
-  initMeca();M.mur=pvMur();J.x=0;J.z=1.5;J.sac=[];J.pv=pvHeros();J.ko=0;cible.set(0,0,1);planPetits(M,D,st);refaire();ambianceLumiere(0);zoomO=0;hud(true)}
+  initMeca();initChap();initDefenses();M.mur=pvMur();J.x=0;J.z=1.5;J.sac=[];J.pv=pvHeros();J.ko=0;cible.set(0,0,1);planPetits(M,D,st);refaire();ambianceLumiere(0);zoomO=0;hud(true)}
 function noterStocks(){if(!monde)return;const e=E();monde.mach.forEach(m=>e.st[m.i]=[m.n,m.n2,m.s]);monde.marches.forEach(m=>e.mk[m.k]={s:m.s.slice(),c:m.c})}
 function reperesAnimes(q,o,D){const M=monde,T=(L,x,y,z,axe,v,rx=0,ry=0)=>{const r=mesh(L);r.position.set(x,y,z);r.rotation.set(rx,ry,0);o.add(r);M.tournants.push([r,axe,v])};
   if(q.k=='moulinEau')T([...Array.from({length:10},(_,k)=>P(rb(.5,.1,.42,.02),0x8a5a33,0,cos(k*.628)*1.1,sin(k*.628)*1.1,-k*.628)),P(tor(1.1,.07,22),0x6b4127,.2,0,0,0,PI/2),P(tor(1.1,.07,22),0x6b4127,-.2,0,0,0,PI/2),...[0,1,2].map(k=>P(bx(.08,2.1,.08),0x6b4127,0,0,0,k*1.047))],1.6,1,0,'x',.8);
@@ -97,12 +97,13 @@ function planVillage(){const L=[],D=ere(S.ere),st=monde.st,m=monde.mir,Y=STYLE[s
   mac(0,0,.5,-4,[[-3,-4]],[4,-4]);mac(1,1,-1,-4,[[2.6,-4]],[-4.6,-4]);mac(2,3,0,-4.6,[[-4.4,-4.6],[4.4,-4.6]],[0,-1.3]);mac(3,5,-1,-4,[[2.6,-4]],[-4.6,-4]);mac(4,6,0,-4.6,[[-4.4,-4.6],[4.4,-4.6]],[0,-1.3]);
   const mk=(k,z,x,y)=>{a(z,'mk'+k,0,()=>{const o=etal(D,st);const p=new THREE.Mesh(new THREE.PlaneGeometry(1.3,.44),matMode);p.position.set(0,2.62,-.4);p.userData.garde=0;o.add(p);return o},x,y,[[0,.2,1.45,.95]],{mk:k});if(lv('caisse'))a(z,'cp'+k,1,()=>comptoir(D,st),x-3.1,y+3.6,[[0,0,.98,.42],[-.1,-.85,.32]],{})};
   mk(0,0,6.3,3.4);mk(1,6,6.6,3.8);
-  [['to0',0,-6.2,-8.7],['to1',0,6.2,-8.7],['to2',1,-6,-8.7],['to3',2,6,-8.7]].forEach(([id,z,x,y])=>{const l=lv(id);a(z,id,rangTour(l),()=>tour(l,D,st),x,y,[[0,0,.8]],{on:l>0,tour:id})});
+  [['to0',0,-6.2,-8.7],['to1',0,6.2,-8.7],['to2',1,-6,-8.7],['to3',2,6,-8.7]].forEach(([id,z,x,y])=>{const l=lv(id);a(z,id,rangTour(l),()=>tour(l,D),x,y,[[0,0,.8]],{on:l>0,tour:id})});
   for(let i=0;i<6;i++){const l=lv('ma'+i),k=min(3,max(0,l-1)),t=D.maison;a(2,'ma'+i,l,()=>{const o=maison(t,l,D,i,st);if(l>=5)o.scale.setScalar(1.08);return o},-7.5+7.5*(i%3),i<3?-5.8:2.3,t==5?[[0,0,1.3+k*.07],[k>=2?1.35:0,-.2,.4]]:[[k>=2?.42:0,.05,1.05+k*.08+(k>=2?.5:0),1.02]],{on:l>0})}
   a(4,'cas',0,()=>caserne(D,st),0,-5.6,[[0,0,2.65,1.5],[-2.35,.75,.75],[2.35,.75,.75]]);
   a(7,'cen',0,()=>centrale(D,st),0,-4.8,st<=1?[[0,0,2]]:st<=4?[[0,0,3.75,1.5]]:[[0,0,2.3],[-3.3,0,.7,.75],[3.3,0,.7,.75]],{ce:1});
   a(8,'mon',E().mon,()=>monument(S.ere,E().mon,D),0,-3,[[0,0,4.25]]);
   {const i=mecaId(),tr=i==2;a(3,tr?'lasta':'sta',i,()=>{const o=mesh(modeleStation(i,D,Y,st));if(i==3){const p=new THREE.Mesh(new THREE.PlaneGeometry(2.36,1.28),matCours);p.position.set(0,1.75,.14);o.add(p)}return o},tr?-10:4.8,tr?-33.6:6.2,[tr?[0,0,3.4,1.3]:[0,0,1.6]],{sta:1})}
+  a(0,'res',0,()=>mesh(modeleReserve(D,Y)),8.4,-6.6,[[0,0,1.35,.75]],{res:1});
   // mobilier de zone
   const mob=(z,cle,k,x,y,ob,ry=0)=>a(z,cle,0,()=>mesh(MOD[k](D,Y,graine(z))),x,y,ob,{ry});
   mob(2,'fo',st==5?'bassin':'fontaine',3.75,-.6,[[0,0,1.45]]);mob(1,'gr','grueB',-8.4,3.4,[[0,0,.95]]);mob(1,'pi1','pile',2,5.4,[[.2,.1,1.15,.55]]);
@@ -137,14 +138,16 @@ function refaire(neufId){
       // la case « Pièces » n'existe que tant que personne ne tient la caisse
       if(!lv('caisse')){M.spots.push(k.pie);decal('p'+q.mk,k.pie.x,k.pie.z,'Pièces','piece','#ffd84a',2.3)}else if(k.c>0){gagne(k.c,0);k.c=0}}
     if(q.tour)M.tours.push({id:q.tour,x:q.x,z:q.y,h:g.userData.h+.45,tete:g.userData.tete,t:random()});
-    if(q.sta){M.sta={k:'sta',x:q.x,z:q.y};M.spots.push(M.sta)}
+    if(q.sta){M.sta={k:'sta',x:q.x,z:q.y};M.spots.push(M.sta);M.quai={k:'quai',x:q.x,z:q.y+2.1}}
+    if(q.res){M.res={k:'res',x:q.x,z:q.y+1.5};M.spots.push(M.res);decal('res',M.res.x,M.res.z,'Réserve','caisse','#ffffff',2.5)}
     if(q.lampe)M.lampes.push([q.x+(st>=3?0:.44),q.y,3.6]);
     if(q.ce)M.tourneC=g.userData.tourne;
     if(neufId==q.cle)pop(g)}
   // petits objets solides
   ZONES.forEach((_,z)=>{if(!e.z[z])return;const L=M.petits.filter(p=>p.z==z);if(!L.length)return;poser('po'+z,0,()=>mesh(L.flatMap(p=>p.L)));for(const p of L)M.obs.push({x:p.x,z:p.y,r:p.rr??[.5,.34,.48,.5][p.k]})});
   // ressources
-  NOEUDS.forEach(([r,z,xs,z0])=>{if(!e.z[z])return;if(!M.noeuds.some(q=>q.r==r))for(let k=0;k<12;k++){const[x,y]=loc(z,xs[k%2]+(k%4<2?-.2:.2),z0+floor(k/2)*2.35);M.noeuds.push({r,x,z:y,v:4,t:0,s:.01,sec:0,ry:k*1.7,res:null})}});
+  NOEUDS.forEach(([r,z,xs,z0])=>{if(!e.z[z])return;if(!M.noeuds.some(q=>q.r==r))for(let k=0;k<12;k++){const[x,y]=loc(z,xs[k%2]+(k%4<2?-.2:.2),z0+floor(k/2)*2.35);M.noeuds.push({r,x,z:y,v:4,t:0,s:.01,sec:0,ry:k*1.7,res:null,j:k>7?1:0})}});
+  NOEUDS.forEach(([r,z,xs,z0])=>{if(e.z[z]){const[x,y]=loc(z,(xs[0]+xs[1])/2,z0+4.5*2.35);decal('toi'+r,x,y,'À toi','main','#8fe3ff',1.5)}});
   M.noeuds.forEach(q=>M.obs.push({x:q.x,z:q.z,r:.5}));
   // aire d'atterrissage des commandes, livraison du grand projet
   {const[x,z]=loc(0,-3.2,4.9);M.aire={x,z};if(cmdOuvert())M.spots.push({k:'cmd',x,z}),decal('cmd',x,z,'Commandes','','#ffffff',3.7,1)}
@@ -170,7 +173,7 @@ function remparts(D,st){const e=E(),M=monde,m=M.mir,rg=rangMur(lv('mur')),seg=[]
     for(const u of[-1,1])for(const v of[-1,1]){const n=1+a(q.c+u*m,q.r)+a(q.c,q.r+v)+a(q.c+u*m,q.r+v);if(n==1||n==3||n==2&&a(q.c+u*m,q.r+v)&&!a(q.c+u*m,q.r))coins.push([x+u*CW/2,z+v*CH/2])}});
   const C=[...new Set(coins.map(c=>c.join()))].map(c=>c.split(',').map(Number));
   poser('mur',rg+e.z.join(''),()=>{const g=new THREE.Group();M.murS?.jeter();M.semisV=M.semisV.filter(q=>q!=M.murS);M.murS=new Semis(geoMur(rg),seg.map(q=>({x:q[0],z:q[1],ry:q[2],s:1,t:.94+((q[0]*7+q[1]*3)%5+5)%5*.03})),true);M.murS.bas=2;M.semisV.push(M.murS);M.vueT=0;
-    const pc=MURS[rg][0];g.add(mesh([...[-2.55,2.55].flatMap(x=>dep(poteau(rg,D),x,0,NORD)),...C.flatMap(([x,z])=>dep([P(rb(.95,2.05,.95,.07),rg==5?0x55648c:teinte(pc,-.18),0,1.02,0),P(rb(1.15,.2,1.15,.05),teinte(pc,-.34),0,2.1,0),P(rb(.2,.34,.2,.04),0x3a332c,0,2.36,0),vit(P(rb(.3,.28,.3,.06),0xffd070,0,2.42,0)),P(co(.3,.24,4),teinte(D.m1,-.1),0,2.7,0,0,PI/4)],x,0,z))]));
+    const pc=MURC[mondeId()][0];g.add(mesh([...[-2.55,2.55].flatMap(x=>dep(poteau(rg,D),x,0,NORD)),...C.flatMap(([x,z])=>dep([P(rb(.95,2.05,.95,.07),teinte(pc,-.18),0,1.02,0),P(rb(1.15,.2,1.15,.05),teinte(pc,-.34),0,2.1,0),P(rb(.2,.34,.2,.04),0x3a332c,0,2.36,0),vit(P(rb(.3,.28,.3,.06),0xffd070,0,2.42,0)),P(co(.3,.24,4),teinte(D.m1,-.1),0,2.7,0,0,PI/4)],x,0,z))]));
     if(M.portillon)g.add(mesh(dep([...[-.95,.95].map(x=>P(rb(.36,2.1,.6,.05),teinte(pc,-.2),x,1.05,0)),P(rb(2.4,.34,.8,.07),D.acc,0,2.2,0),P(rb(2.1,.2,.7,.05),teinte(D.m1,-.05),0,2.45,0)],M.portillon[0],0,M.portillon[1])));return g});
   C.forEach(([x,z])=>M.lampes.push([x,z,3.8]));
   const v1=poser('ba',rg,()=>battant(rg,1),-2.06,NORD),v2=poser('bb',rg,()=>battant(rg,-1),2.06,NORD);v1.scale.x=v2.scale.x=.87;M.battants=[v1,v2]}
@@ -221,8 +224,8 @@ function dessinerDalle(q){const g=q.c.getContext('2d'),W=256,ok=S.or+q.paye>=q.c
 /* ---------- LUMIÈRE DU JOUR ---------- */
 const CJ={j:new THREE.Color(),s:new THREE.Color(0xff9a52),n:new THREE.Color(0x7f9cff),h:new THREE.Color(),hn:new THREE.Color(0x4a62b8),f:new THREE.Color(),fn:new THREE.Color(0x1b2550),t:new THREE.Color()};
 function ambianceLumiere(dt){const M=monde,D=ere(S.ere),PA=pays(S.ere);
-  let n,soir=0;if(PA.nuit!=null)n=PA.nuit;else{const p=M.jour;n=p<.62?0:p<.72?lisse(.62,.72,p):p<.9?1:1-lisse(.9,1,p);soir=max(0,1-abs(p-.655)/.07)+max(0,1-abs(p-.955)/.05);n*=.82}
-  U.uNuit.value=n;U.uNuage.value=D.espace||S.ere==6?0:1;const k=PA.nuit!=null?0:n;
+  let n,soir=0;if(PA.nuit!=null){n=PA.nuit;if(loiM(5)){M.omb=(M.omb||0)+((auSoleil()?0:1)-(M.omb||0))*min(1,dt*1.2);n=min(1,n+M.omb*.55)}}else{const p=M.jour;n=p<.62?0:p<.72?lisse(.62,.72,p):p<.9?1:1-lisse(.9,1,p);soir=max(0,1-abs(p-.655)/.07)+max(0,1-abs(p-.955)/.05);n*=.82}
+  U.uNuit.value=n;U.uNuage.value=D.espace||S.ere==6?0:1;const k=PA.nuit!=null?loiM(5)?M.omb*.75:0:n;
   CJ.j.set(PA.soleil);soleil.color.copy(CJ.j).lerp(CJ.s,soir*.75).lerp(CJ.n,k*.85);soleil.intensity=(D.espace?3:3.1)*(1-k*.62);
   CJ.h.set(PA.ombre);hemi.color.copy(CJ.h).lerp(CJ.hn,k*.7);hemi.groundColor.set(PA.bas0).lerp(CJ.fn,k*.5);hemi.intensity=(D.espace?1.35:1.55)*(1-k*.25);
   U.uHaut.value.copy(hemi.color);U.uBas.value.copy(hemi.groundColor);CJ.f.set(D.ciel);scene.fog.color.copy(CJ.f).lerp(CJ.s,soir*.35).lerp(CJ.fn,k*.85);if(!scene.background)scene.background=new THREE.Color();scene.background.copy(scene.fog.color);

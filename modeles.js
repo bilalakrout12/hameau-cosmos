@@ -167,7 +167,9 @@ function machine(i,E,niv,st){const g=new THREE.Group(),S=STYLE[st],a=E.m1,b=E.m2
   L.push(P(rb(W+.1,.22,2.05,.07),S.socle,0,.11,0),P(rb(W-.02,.1,1.95,.04),teinte(S.socle,.2),0,.25,0));
   const bouche=(x,y,z,w=.6,h=.42)=>[P(rb(w+.12,h+.12,.08,.04),S.poteau,x,y,z),lum(P(rb(w,h,.05,.03),st>=3?0x2b7fa8:0xff8a2a,x,y,z+.03)),...(st>=3?[lum(P(bx(w*.7,.04,.02),0xbff4ff,x,y+.06,z+.065)),lum(P(bx(w*.45,.04,.02),0xbff4ff,x-w*.12,y-.06,z+.065))]:[P(bx(w,.03,.03),0x3a2a22,x,y,z+.06),P(bx(.03,h,.03),0x3a2a22,x,y,z+.06)])];
   const chem=(x,z,h,k)=>[P(cy(.2,.27,h,12),st==0?0x9a917f:k,x,h/2+.3,z),P(cy(.28,.25,.14,12),st>=2?A:teinte(k,-.2),x,h+.3,z),P(cy(.18,.18,.03,12),0x1d1a1a,x,h+.38,z)];
-  if(i==0){ // coupe : table et grande lame
+  const id=mondeId(),cm=id?corpsMachine(id,i,W,E,S):null;
+  if(cm){L.push(...cm.L);r=mesh(cm.r);rp=cm.rp;r.rotation.x=cm.rx}
+  else if(i==0){ // coupe : table et grande lame
     L.push(P(rb(W-.3,.62,1.35,.1),S.mur,0,.6,-.1),...parement(st,W-.4,.55,.59,.32),P(rb(W-.1,.12,1.5,.05),a,0,.96,-.1),P(rb(.62,.78,.9,.1),b,-.72,1.35,-.35),P(rb(.7,.1,1,.04),teinte(b,-.25),-.72,1.78,-.35),met(P(cy(.05,.05,.9,8),S.m,.05,1.32,-.62,0,0,PI/2)),met(P(rb(.12,.7,.12,.04),S.poteau,.5,1.3,-.62)));
     r=mesh([met(P(cy(.66,.66,.06,22),0xe6edf4)),...Array.from({length:14},(_,k)=>met(P(rb(.17,.055,.12,.01),0xc3ced9,cos(k*.449)*.68,0,sin(k*.449)*.68,0,-k*.449+.35))),P(cy(.2,.2,.1,12),A),P(cy(.07,.07,.14,8),0x2d3138)]);rp=[.12,1.22,.02];r.rotation.x=PI/2}
   else if(i==1){ // four ou broyeur
@@ -185,7 +187,7 @@ function machine(i,E,niv,st){const g=new THREE.Group(),S=STYLE[st],a=E.m1,b=E.m2
   if(pal){for(const s of[-1,1])L.push(met(P(rb(.09,.34,.09,.03),or,s*(W/2-.06),.42,.98)),met(P(sp(.09,8),or,s*(W/2-.06),.64,.98)));L.push(met(P(bx(W-.2,.05,.05),or,0,.33,1.01)))}
   for(let k=0;k<pal;k++)L.push(met(P(oct(.12),or,(k-(pal-1)/2)*.32,.62,.95,0,.4)));
   if(pal>=2)L.push(P(cy(.09,.11,.12,10),0x3b4049,W/2-.3,1.12,-.7),lum(P(sp(.1,8),pal>=3?0x8fe9ff:0xff7a3a,W/2-.3,1.24,-.7)));
-  g.add(mesh(L));r.position.set(...rp);g.add(r);g.userData={roue:r,W,cheminee:i==1?[0,2.8,-.1]:i==4?[-.95,3.2,-.45]:i==3?[-.95,1.9,.4]:null};return g}
+  g.add(mesh(L));r.position.set(...rp);g.add(r);g.userData={roue:r,W,cheminee:cm?cm.ch:i==1?[0,2.8,-.1]:i==4?[-.95,3.2,-.45]:i==3?[-.95,1.9,.4]:null};return g}
 // tapis entre palette et machine
 const tapis=(l,S)=>fusion([P(rb(l,.2,.78,.04),0x3d434d,0,.2,0),met(P(bx(l,.1,.07),S.m,0,.32,.4)),met(P(bx(l,.1,.07),S.m,0,.32,-.4)),...[-l*.36,l*.36].flatMap(x=>[-.32,.32].map(z=>P(bx(.08,.2,.08),S.poteau,x,.08,z)))]);
 /* Maisons : quatre tailles selon le niveau */
@@ -210,27 +212,7 @@ function maison(t,niv,E,v,st){const k=min(3,niv-1),S=STYLE[st],T=[[0xd2553a,0x3f
   return mesh(L)}
 /* Tours de défense : bois, pierre, acier, énergie */
 const rangTour=n=>n>=9?3:n>=6?2:n>=3?1:0;
-function tour(niv,E,st){const k=rangTour(niv),L=[],h=[1.7,2,2.25,2.4][k],A=E.acc;
-  if(k==0)L.push(...[-.42,.42].flatMap(x=>[-.42,.42].map(z=>P(cy(.09,.12,h,7),0x8a5a33,x,h/2,z,z*.12,0,-x*.12))),P(rb(.1,.1,1.1,.02),0x6e4526,-.45,.7,0),P(rb(.1,.1,1.1,.02),0x6e4526,.45,.7,0),P(rb(1.1,.1,.1,.02),0x6e4526,0,.7,.45,0,0,.5),P(rb(1.35,.14,1.35,.04),0xb27a44,0,h,0),...[0,1,2,3].flatMap(q=>dep([P(bx(1.3,.08,.07),0x8a5a33,0,h+.32,.62),P(bx(.09,.34,.09),0x8a5a33,.6,h+.2,.62)],0,0,0,q*PI/2)));
-  else if(k==1){L.push(P(cy(.58,.76,h,12),0xb9bec5,0,h/2,0),P(cy(.8,.62,.3,12),0x9aa1aa,0,h+.05,0));for(let q=0;q<14;q++)L.push(P(rb(.26,.15,.07,.02),q%2?0xa3a9b2:0xcfd4da,sin(q*.9)*(.68-.1*(q/14)),.2+q*.125,cos(q*.9)*(.68-.1*(q/14)),0,q*.9));for(let q=0;q<6;q++)L.push(P(rb(.26,.3,.2,.03),0xb9bec5,sin(q*1.047)*.7,h+.32,cos(q*1.047)*.7,0,q*1.047));L.push(vit(P(bx(.14,.34,.05),0xffc760,0,1.1,.68)))}
-  else if(k==2)L.push(met(P(cy(.5,.74,h,8),0x8593a3,0,h/2,0)),P(cy(.6,.8,.24,8),0x4d5866,0,.12,0),met(P(cy(.82,.62,.3,8),0x5c6878,0,h+.05,0)),...[.6,1.2,1.75].map(y=>P(cy(.72-y*.1,.74-y*.1,.09,8),A,0,y,0)),lum(P(rb(.3,.1,.05,.02),0xffb030,0,1.4,.6)));
-  else L.push(met(P(cy(.42,.72,h,16),0xeaf0f8,0,h/2,0)),P(cy(.78,.86,.22,16),0x3c4866,0,.11,0),...[.55,1.1,1.65,2.1].map(y=>lum(P(tor(.72-y*.13,.04,24),A,0,y,0,PI/2))),met(P(cy(.72,.5,.26,16),0x55648c,0,h+.02,0)));
-  const g=new THREE.Group();g.add(mesh(L));
-  const T=k==0?[P(rb(.3,.24,.8,.05),0x7a4f2e,0,.26,-.05),P(rb(1.3,.08,.1,.03),0xa5713f,0,.32,-.4),met(P(cy(.03,.03,.9,6),0xdfe7ef,0,.42,-.35,PI/2)),P(cy(.1,.16,.3,8),0x5b6472,0,.12,0)]
-   :k==1?[P(rb(.5,.3,.5,.06),0x6e4526,0,.16,0),met(P(cy(.15,.2,.95,14),0x3b4049,0,.4,-.35,PI/2)),met(P(cy(.21,.21,.1,14),0x5b6472,0,.4,-.8,PI/2)),P(cy(.2,.2,.08,12),0x8a5a33,-.32,.24,0,0,0,PI/2),P(cy(.2,.2,.08,12),0x8a5a33,.32,.24,0,0,0,PI/2)]
-   :k==2?[met(P(rb(.66,.46,.8,.12),E.m2,0,.28,.05)),...[-.16,.16].flatMap(x=>[met(P(cy(.08,.1,.95,12),0x3b4049,x,.32,-.7,PI/2)),met(P(cy(.12,.12,.16,12),A,x,.32,-1.12,PI/2))]),lum(P(rb(.2,.08,.04,.02),0xff5a3a,0,.44,-.36))]
-   :[met(P(sp(.38,16),0xf3f6fb,0,.3,0)),met(P(cy(.1,.16,.8,12),0x55648c,0,.32,-.5,PI/2)),lum(P(sp(.15,10),A,0,.32,-.95)),...[-.5,-.7].map(z=>lum(P(tor(.2,.03,16),A,0,.32,z)))];
-  const t=mesh(T);t.position.y=h+.12;g.add(t);g.userData={tete:t,h};return g}
-const MURS=[[0xa9713f,'Branchages'],[0x9a6538,'Palissade'],[0xb3b8be,'Pierre'],[0xc7694c,'Brique armée'],[0x6f7d8d,'Acier'],[0x9fe8ff,'Bouclier']];
 const rangMur=n=>n<=0?0:n<3?1:n<5?2:n<7?3:n<9?4:5;
-function geoMur(k){const c=MURS[k][0],D=teinte(c,-.25),L=teinte(c,.2);
-  if(k==0)return fusion([P(cy(.08,.11,.95,6),c,-.62,.46,0,0,0,.04),P(cy(.08,.11,.9,6),L,.55,.44,0,0,0,-.06),P(cy(.055,.07,2.1,6),D,0,.34,.07,0,0,PI/2+.06),P(cy(.055,.07,2.1,6),c,0,.68,-.06,0,0,PI/2-.05),feu(P(ico(.14),0x6fae3f,-.2,.2,.1)),P(cy(.075,.075,.07,6),0xd9c08a,-.62,.68,.02),P(cy(.075,.075,.07,6),0xd9c08a,.55,.34,.02)]);
-  if(k==1)return fusion([-.8,-.4,0,.4,.8].flatMap((x,i)=>[P(cy(.19,.21,1.2+.1*(i%2),8),i%2?c:L,x,.6,0),P(co(.19,.36,8),0xe0b47c,x,1.38+.05*(i%2),0)]).concat(P(bx(2,.11,.1),D,0,.85,.2),P(bx(2,.11,.1),D,0,.38,.2),...[-.8,0,.8].map(x=>P(cy(.03,.03,.04,6),0x4a4f5a,x,.85,.26,PI/2))));
-  if(k==2||k==3){const R=[P(rb(2.02,1.25,.5,.04),c,0,.62,0),P(bx(2.02,.14,.64),D,0,1.26,0)];[-.72,-.02,.68].forEach(x=>R.push(P(bx(.42,.34,.58),L,x,1.48,0)));for(let j=0;j<4;j++)for(let i=0;i<4;i++)if((i*3+j*5)%4<3)R.push(P(bx(.42,.2,.05),(i+j)%2?D:L,-.75+i*.5+(j%2)*.12,.2+j*.27,.25));if(k==3)[-.95,.95].forEach(x=>R.push(met(P(bx(.14,1.5,.62),0x5b6472,x,.75,0))));return fusion(R)}
-  if(k==4)return fusion([met(P(rb(2.02,1.45,.34,.04),c,0,.76,0)),P(bx(.2,1.8,.6),D,-.94,.9,0),P(bx(2,.2,.5),D,0,.1,0),...[-.55,.05,.65].map(x=>P(bx(.3,.16,.36),x>.5?0x2a2d34:0xf4b63f,x,1.3,0)),...[-.25,.35].map(x=>P(bx(.3,.16,.36),0x2a2d34,x,1.3,0)),...[-.5,.1,.7].flatMap(x=>[.45,.95].map(y=>met(P(cy(.05,.05,.04,8),L,x,y,.18,PI/2)))),lum(P(sp(.08,8),0xff9a3a,-.94,1.88,0))]);
-  return fusion([met(P(cy(.17,.26,2,10),0x55648c,-1,1,0)),met(P(cy(.3,.34,.16,10),0x3c4866,-1,.08,0)),lum(P(sp(.18,10),c,-1,2.1,0)),...[.35,.85,1.35,1.8].map(y=>lum(P(bx(1.75,.05,.05),c,0,y,0))),P(bx(1.8,.1,.3),0x3c4866,0,.05,0)])}
-const poteau=(rg,E)=>{const c=MURS[rg][0],D=teinte(c,-.2);return[P(rb(1.02,2.7,1.02,.08),rg==5?0x55648c:D,0,1.35,0),P(rb(1.2,.22,1.2,.05),teinte(D,-.2),0,.11,0),...(rg==0||rg==1?[-.35,0,.35].map(x=>P(bx(.05,2.4,.04),teinte(D,-.25),x,1.3,.52)):rg<4?[.5,1.1,1.7,2.2].map((y,i)=>P(rb(.4,.22,.05,.02),i%2?c:teinte(c,.2),i%2?-.2:.2,y,.51)):[lum(P(bx(.5,.06,.04),E.acc,0,1.9,.52)),lum(P(bx(.5,.06,.04),E.acc,0,1.6,.52))]),P(rb(1.3,.26,1.3,.07),E.acc,0,2.8,0),P(co(.72,.6,4),teinte(E.m1,-.05),0,3.2,0,0,PI/4)]};
-function battant(rg,s){const c=MURS[rg][0],D=teinte(c,-.32),L=[];if(rg<5){for(let i=0;i<3;i++)L.push(P(rb(.76,1.75-.12*Math.abs(1-i),.16,.04),i%2?c:teinte(c,.12),s*(.42+i*.78),.92,0));L.push(P(rb(2.3,.16,.26,.04),D,s*1.2,.5,0),P(rb(2.3,.16,.26,.04),D,s*1.2,1.3,0),met(P(tor(.11,.03,12),0xf2c24a,s*2.1,.9,.16)))}else L.push(P(rb(2.3,.16,.2,.05),0x55648c,s*1.2,.1,0),P(rb(.14,1.8,.2,.05),0x55648c,s*2.25,.9,0),...[.45,.85,1.25,1.65].map(y=>lum(P(bx(2.1,.07,.07),c,s*1.15,y,0))));return mesh(L)}
 function etal(E,st){const L=[],S=STYLE[st],A=[E.m1,0xfff6e6];for(let q=0;q<7;q++){const x=-1.35+q*.45;L.push(P(rb(.46,.09,1.75,.03),A[q%2],x,2.12,.05,.2),P(sp(.225,8),A[q%2],x,1.9,.93,0,0,0,1,.75,.35))}
   [-1.35,1.35].forEach(q=>L.push(P(cy(.06,.07,1.95,8),S.poteau,q,.98,.72),P(cy(.06,.07,2.3,8),S.poteau,q,1.15,-.66),P(sp(.09,8),E.acc,q,2.33,-.66)));
   L.push(P(rb(2.75,.78,.78,.06),S.mur,0,.39,.2),...dep(parement(st>2?3:st,2.6,.7,.6,.04)),P(rb(2.95,.12,.98,.04),teinte(S.mur,.25),0,.84,.2),...[-.95,0,.95].flatMap((x,i)=>[P(rb(.72,.3,.42,.03),0xb5834c,x,.2,.86),...[-.18,.04,.22].map((u,k)=>P(sp(.12,7),[[0xe5533d,0xf28c38,0xe5533d],[0x8bc34a,0x6fae3f,0xa6d05a],[0xffcf4a,0xf2b632,0xffdf7a]][i][k],x+u,.4,.86))]),P(rb(1.5,.5,.1,.05),E.m2,0,2.62,-.5),P(rb(1.34,.36,.06,.04),0xfff6e6,0,2.62,-.44));return mesh(L)}
